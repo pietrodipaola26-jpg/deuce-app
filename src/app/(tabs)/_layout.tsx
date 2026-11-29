@@ -33,6 +33,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: icon("house") }} />
       <Tabs.Screen name="games" options={{ title: "Games", tabBarIcon: icon("sportscourt") }} />
+      <Tabs.Screen name="events" options={{ title: "Events", tabBarIcon: icon("flag") }} />
       <Tabs.Screen name="my-games" options={{ title: "My games", tabBarIcon: icon("calendar") }} />
       <Tabs.Screen
         name="alerts"

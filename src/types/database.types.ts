@@ -119,11 +119,73 @@ export type Database = {
         }
         Relationships: []
       }
+      blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "player_stats"
+            referencedColumns: ["player_id"]
+          },
+          {
+            foreignKeyName: "blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "player_stats_full"
+            referencedColumns: ["player_id"]
+          },
+          {
+            foreignKeyName: "blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "player_stats"
+            referencedColumns: ["player_id"]
+          },
+          {
+            foreignKeyName: "blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "player_stats_full"
+            referencedColumns: ["player_id"]
+          },
+          {
+            foreignKeyName: "blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       communities: {
         Row: {
           city: string
           created_at: string
           id: string
+          is_sandbox: boolean
           name: string
           slug: string
           timezone: string
@@ -132,6 +194,7 @@ export type Database = {
           city: string
           created_at?: string
           id?: string
+          is_sandbox?: boolean
           name: string
           slug: string
           timezone?: string
@@ -140,6 +203,7 @@ export type Database = {
           city?: string
           created_at?: string
           id?: string
+          is_sandbox?: boolean
           name?: string
           slug?: string
           timezone?: string
@@ -1259,6 +1323,49 @@ export type Database = {
           },
         ]
       }
+      push_tokens: {
+        Row: {
+          created_at: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "player_stats"
+            referencedColumns: ["player_id"]
+          },
+          {
+            foreignKeyName: "push_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "player_stats_full"
+            referencedColumns: ["player_id"]
+          },
+          {
+            foreignKeyName: "push_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ratings: {
         Row: {
           created_at: string
@@ -1765,6 +1872,8 @@ export type Database = {
           subject_id: string
         }[]
       }
+      block_member: { Args: { p_player: string }; Returns: undefined }
+      blocked_with: { Args: { p_other: string }; Returns: boolean }
       cancel_event: {
         Args: { p_event: string; p_reason?: string }
         Returns: undefined
@@ -1912,7 +2021,9 @@ export type Database = {
         Returns: string
       }
       game_has_ended: { Args: { target: string }; Returns: boolean }
+      game_hidden_by_block: { Args: { p_game: string }; Returns: boolean }
       game_id_visible: { Args: { p_game: string }; Returns: boolean }
+      game_in_my_community: { Args: { p_game: string }; Returns: boolean }
       game_is_rateable: { Args: { target: string }; Returns: boolean }
       game_preview: {
         Args: { p_game_id: string }
@@ -1986,6 +2097,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      in_sandbox: { Args: never; Returns: boolean }
       insert_event_game: {
         Args: { n: number; p_event: string; p_host: string; x: Json }
         Returns: string
@@ -2078,6 +2190,16 @@ export type Database = {
           subject_id: string
         }[]
       }
+      my_blocks: {
+        Args: never
+        Returns: {
+          blocked_at: string
+          first_name: string
+          last_name: string
+          player_id: string
+        }[]
+      }
+      my_community_id: { Args: never; Returns: string }
       my_waitlist_position: { Args: { p_game_id: string }; Returns: number }
       organiser_events: {
         Args: never
@@ -2172,6 +2294,7 @@ export type Database = {
       }
       record_event: { Args: { p_name: string }; Returns: undefined }
       record_game_view: { Args: { p_game_id: string }; Returns: undefined }
+      register_push_token: { Args: { p_token: string }; Returns: undefined }
       remove_from_event: {
         Args: { p_event: string; p_player: string; p_reason?: string }
         Returns: undefined
@@ -2198,10 +2321,16 @@ export type Database = {
         Args: { p_member_id: string; p_reason: string }
         Returns: undefined
       }
+      reviewer_code_ok: {
+        Args: { p_code: string; p_email: string }
+        Returns: boolean
+      }
+      reviewer_signin_open: { Args: { p_email: string }; Returns: boolean }
       send_feedback: {
         Args: { p_body: string; p_page: string }
         Returns: undefined
       }
+      shares_game_with: { Args: { p_other: string }; Returns: boolean }
       suspend_member: {
         Args: { p_member_id: string; p_reason: string }
         Returns: undefined
@@ -2210,6 +2339,8 @@ export type Database = {
         Args: { p_game_id: string; p_subject: string }
         Returns: undefined
       }
+      unblock_member: { Args: { p_player: string }; Returns: undefined }
+      unregister_push_token: { Args: { p_token: string }; Returns: undefined }
       unseen_report_count: { Args: never; Returns: number }
       update_event: {
         Args: {
