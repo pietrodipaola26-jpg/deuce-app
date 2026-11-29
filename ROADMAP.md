@@ -137,7 +137,7 @@ Two sessions must never write the same number. Use the one given in the task.
 
 ## Track H: player pages like the website's
 
-### H1. Home — **Sonnet** — status: todo
+### H1. Home — **Sonnet** — status: in progress (H1 Home screen)
 - **Branch:** `app/home`. **Copy:** `../Deuce-repo/src/app/(app)/home/page.tsx`.
 - **Do:** a Home screen as the first screen: next games, recent games marked
   "pending playing confirmation" or "pending rating", alerts and memberships.
