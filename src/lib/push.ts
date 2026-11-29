@@ -158,7 +158,8 @@ export function usePush(userId: string | undefined) {
     Notifications.clearLastNotificationResponse();
     const gameId = response.notification.request.content.data?.gameId;
     if (typeof gameId === "string" && gameId) router.push({ pathname: "/games/[id]", params: { id: gameId } });
-    else router.push("/alerts");
+    // Alerts is a tab: go back down to it rather than stack a second copy.
+    else router.dismissTo("/alerts");
     void refetch();
   }, [response, refetch]);
 }

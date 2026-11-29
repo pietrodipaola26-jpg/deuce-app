@@ -2,6 +2,7 @@ import type { QueryData } from "@supabase/supabase-js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
+import { ANSWER_HOURS, gameState } from "@/lib/lifecycle";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -146,6 +147,57 @@ export function useMyGames(userId: string | undefined) {
       ]);
       if (coming.error || past.error) throw new Error("We could not load your games.");
       return { coming: coming.data ?? [], past: past.data ?? [] };
+    },
+  });
+}
+
+/** How many games each row of Home shows. */
+const HOME_ROW = 6;
+
+/**
+ * Home's two rows: the next games the member is in, and the recent ones, with
+ * how many people they have already rated in each played one. The queries are
+ * the website's listMyGames and myRatedCounts, and the sorting its Home page's.
+ */
+export function useHomeGames(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["mine", userId, "home"],
+    enabled: !!userId,
+    queryFn: async () => {
+      const failed = new Error("We could not load your games. Pull down to try again.");
+      const { data: seats, error } = await supabase.from("game_players").select("game_id").eq("player_id", userId!);
+      if (error) throw failed;
+      const ids = (seats ?? []).map((s) => s.game_id);
+      const rated = new Map<string, number>();
+      if (ids.length === 0) return { upcoming: [] as Game[], recent: [] as Game[], rated };
+
+      // A day past the answer window, so a game that ended late on its start
+      // day is still fetched on the last day its players can answer.
+      const cutoff = new Date(Date.now() - (ANSWER_HOURS + 24) * 3_600_000).toISOString();
+      const [newer, older] = await Promise.all([
+        gameQuery().in("id", ids).gte("starts_at", cutoff).order("starts_at", { ascending: true }),
+        gameQuery().in("id", ids).lt("starts_at", cutoff).order("starts_at", { ascending: false }).limit(30),
+      ]);
+      if (newer.error || older.error) throw failed;
+
+      const upcoming: Game[] = [];
+      const past: Game[] = [];
+      for (const g of [...(newer.data ?? []), ...(older.data ?? [])]) {
+        const s = gameState(g);
+        if (s === "open" || s === "full" || s === "playing") upcoming.push(g);
+        else if (s !== "cancelled") past.push(g);
+      }
+      past.sort((a, b) => b.starts_at.localeCompare(a.starts_at));
+      const recent = past.slice(0, HOME_ROW);
+
+      const played = recent.filter((g) => gameState(g) === "played").map((g) => g.id);
+      if (played.length > 0) {
+        const ratings = await supabase.from("ratings").select("game_id").eq("rater_id", userId!).in("game_id", played);
+        // Without the counts every played game would claim to be unrated.
+        if (ratings.error) throw failed;
+        for (const r of ratings.data ?? []) rated.set(r.game_id, (rated.get(r.game_id) ?? 0) + 1);
+      }
+      return { upcoming: upcoming.slice(0, HOME_ROW), recent, rated };
     },
   });
 }

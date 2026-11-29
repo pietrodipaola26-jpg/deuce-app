@@ -30,6 +30,19 @@ export function formatDay(iso: string): string {
   return `${weekday.format(new Date(iso))} ${dayMonth.format(new Date(iso))}`;
 }
 
+/** "just now", "5 min ago", "2 days ago", then the date. For alerts. */
+export function formatAgo(iso: string): string {
+  const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  if (seconds < 60) return "just now";
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days} ${days === 1 ? "day" : "days"} ago`;
+  return dayMonth.format(new Date(iso));
+}
+
 /** "€12.50 each", or "Free". What each player pays, as the host typed it (00035). */
 export function formatPrice(cents: number): string {
   if (cents === 0) return "Free";
