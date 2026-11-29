@@ -22,14 +22,15 @@ A refusal has this shape, and `error` is always a sentence to show as written:
 |---|---|
 | 400 | Bad input, or a database rule said no (`error` says which) |
 | 401 | Not signed in, or the token expired: `reason: "signed_out"` |
-| 403 | Signed in but not allowed: `reason` is `onboarding`, `closed`, `organiser` or `no_profile` |
+| 403 | Signed in but not allowed: `reason` is `onboarding`, `closed`, `organiser`, `not_organiser` or `no_profile` |
 | 404 | The id is not a game |
-| 409 | Sign up with an address that already has an account (`exists: true`) |
+| 409 | Sign up with an address that already has an account (`exists: true`), or `DELETE /account` from an organiser (use `DELETE /organiser`) |
 | 429 | Rate limited; wait `retryAfterSeconds` (also the `Retry-After` header) |
 
 Gates: **user** = any signed in account; **member** = an onboarded player, not
 banned, suspended or closed; **either** = a member, or an organiser with its
-organisation set up.
+organisation set up; **organiser** = an organiser account with its
+organisation set up, not closed (O1).
 
 ## Endpoints
 
@@ -75,6 +76,40 @@ wall-clock time** `"YYYY-MM-DDTHH:mm"` (not UTC), `minutes` (30 to 240),
 `levelMin` and `levelMax` (1 to 5), `spots` (2 or 4; padel is always 4),
 `priceEuros` (each player, a string like `"12.50"`), `courtBooked` (boolean),
 `title?`, `note?`, `provides` (array of strings).
+
+## Organisations and events (O1)
+
+Organiser sign up is switched off on the live site until the founder opens it
+(`app_settings.organiser_signup_open`); onboarding refuses with a sentence
+until then.
+
+| Method and path | Gate | Body | Answers |
+|---|---|---|---|
+| `POST /organisations/:id/membership` | member | none: ask to join | `{ ok }` |
+| `DELETE /organisations/:id/membership` | member | none: withdraw the request, or leave | `{ ok }` |
+| `POST /organiser/onboarding` | user | `{ name, acronym, bio?, acceptedTerms: true }` | `{ ok, termsVersion }` |
+| `PATCH /organiser` | organiser | `{ name, acronym, bio? }` | `{ ok, message }` |
+| `DELETE /organiser` | organiser | none: deletes the organiser account (00049); games to come cancelled, players told, address blocked | `{ deleted }` |
+| `POST /organiser/notifications/read` | organiser | none | `{ ok }` |
+| `POST /organiser/members/:playerId` | organiser | `{ accept: boolean }` | `{ ok }` |
+| `DELETE /organiser/members/:playerId` | organiser | none: they may ask again | `{ ok }` |
+| `POST /organiser/events` | organiser | `{ title?, description, rules?, visibility: "open"\|"members", games: [event game, 1 to 15] }` | `{ id }` (201) |
+| `PATCH /organiser/events/:id` | organiser | `{ title?, description, rules? }` | `{ ok }` |
+| `DELETE /organiser/events/:id` | organiser | `{ reason? }`: cancels every game to come | `{ ok }` |
+| `POST /organiser/events/:id/games` | organiser | `{ games: [event game, …], alreadyThere? }` | `{ ok }` (201) |
+| `DELETE /organiser/events/:id/players/:playerId` | organiser | `{ reason? }`: out of every game of the event, now and later | `{ ok }` |
+| `PATCH /organiser/games/:id` | organiser | an event game | `{ ok }` |
+| `DELETE /organiser/games/:id` | organiser | `{ reason? }`: cancels it | `{ ok }` |
+| `DELETE /organiser/games/:id/players/:playerId` | organiser | `{ reason? }`: out of that game; cannot rejoin it | `{ ok }` |
+
+**An event game:** `venueId`, `sport`, `surface`, `indoor`, `startsAt` (Milan
+wall clock `"YYYY-MM-DDTHH:mm"`), `minutes` (30 to 240), `levelMin`,
+`levelMax`, `spots`, `priceEuros` (`"8"` or `"7.50"`), `courtBooked`, `note`
+(up to 400, may be `""`), `provides` (up to 6 strings). A bad game is refused as
+`"Game 2: …"`, numbered from `alreadyThere + 1` when adding.
+
+Reads (events, organisations, members, requests) come from Supabase, as for
+players: copy `src/lib/data/events.ts` and `src/lib/data/organisers.ts`.
 
 ## Reads
 

@@ -182,7 +182,7 @@ Two sessions must never write the same number. Use the one given in the task.
 Organiser sign up is off on the website (`app_settings.organiser_signup_open`);
 everything here stays invisible to real users until the founder opens it.
 
-### O1. Server: events, memberships, organiser actions — **Opus** — status: todo
+### O1. Server: events, memberships, organiser actions — **Opus** — status: in review ([deuce #62](https://github.com/pietrodipaola26-jpg/deuce/pull/62); routes in `API.md`)
 - **Repository:** deuce. **Branch:** `mobile/organisers`, from `mobile/game-endpoints`.
 - **Do:** an `/api/mobile/...` route for every action in
   `src/lib/actions/events.ts`, `memberships.ts`, `organiser.ts`, with the same
@@ -258,7 +258,7 @@ everything here stays invisible to real users until the founder opens it.
   to a sandbox community with sample games, unable to reach real members.
   Switched off by default; the founder turns it on for review only.
 
-### S5. Legal wording — **Sonnet** — status: in review (deuce `mobile/legal-wording`, with 00057; founder approves the wording)
+### S5. Legal wording — **Sonnet** — status: done ([deuce #61](https://github.com/pietrodipaola26-jpg/deuce/pull/61), with 00057)
 - **Needs:** S1 to S4. Update `src/content/legal.ts` (privacy, community rules,
   terms) for blocking, filtering, push and the app; the founder approves.
 
