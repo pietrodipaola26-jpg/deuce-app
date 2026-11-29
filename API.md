@@ -58,6 +58,8 @@ organisation set up.
 | `POST /notifications/read` | member | none | `{ ok }` |
 | `POST /reports` | either | `{ subjectId, gameId?, reason, detail? }` | `{ ok, message }` |
 | `POST /feedback` | member | `{ page, body }` | `{ ok }` |
+| `POST /push-token` | user | `{ token }` (an Expo push token): this phone gets my alerts | `{ ok }` |
+| `DELETE /push-token` | user | `{ token }`: it no longer does | `{ ok }` |
 
 **Profile fields:** `firstName`, `lastName`, `tennisLevel` and `padelLevel`
 (1 to 5, or `null` for "I do not play this"; at least one), `languages`
