@@ -59,6 +59,9 @@ organisation set up.
 | `POST /notifications/collect` | member | none | `{ ok, written }`: writes the "did it happen?" and rating alerts that are due |
 | `POST /reports` | either | `{ subjectId, gameId?, reason, detail? }` | `{ ok, message }` |
 | `POST /feedback` | member | `{ page, body }` | `{ ok }` |
+| `GET /blocks` | member | none | `{ blocked: [{ player_id, first_name, last_name, blocked_at }] }` |
+| `POST /blocks` | member | `{ playerId }`: block them (silent; full separation, 00053) | `{ ok }` |
+| `DELETE /blocks` | member | `{ playerId }`: unblock them | `{ ok }` |
 | `POST /push-token` | user | `{ token }` (an Expo push token): this phone gets my alerts | `{ ok }` |
 | `DELETE /push-token` | user | `{ token }`: it no longer does | `{ ok }` |
 

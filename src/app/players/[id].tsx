@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { ShieldIcon, StarIcon } from "@/components/icons";
@@ -8,6 +8,8 @@ import { Text } from "@/components/text";
 import { Button, text } from "@/components/ui";
 import { LEVELS } from "@/constants/levels";
 import { colors } from "@/constants/theme";
+import { ApiError } from "@/lib/api";
+import { useSetBlock } from "@/lib/blocks";
 import { playerName } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
@@ -24,6 +26,7 @@ export default function Player() {
   const { id, gameId } = useLocalSearchParams<{ id: string; gameId?: string }>();
   const { profile: me } = useSession();
   const isMe = me?.id === id;
+  const block = useSetBlock();
 
   const player = useQuery({
     queryKey: ["player", id],
@@ -117,6 +120,40 @@ export default function Player() {
             <Text style={styles.report}>Report {p.first_name ?? "this player"}</Text>
           </Pressable>
         </Link>
+      ) : null}
+
+      {/* 00053. Silent: they are never told. */}
+      {!isMe ? (
+        <Pressable
+          accessibilityRole="button"
+          style={{ marginTop: 20 }}
+          disabled={block.isPending}
+          onPress={() => {
+            const first = p.first_name ?? "this member";
+            Alert.alert(
+              `Block ${first}?`,
+              `You will stop seeing each other's games, profiles and messages, and neither of you can join a game the other is in. Games you are both already in stay as they are. ${first} is not told. You can unblock them in Settings.`,
+              [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: `Block ${first}`,
+                  style: "destructive",
+                  onPress: () =>
+                    block.mutate(
+                      { playerId: p.id, blocked: true },
+                      {
+                        onSuccess: () => router.back(),
+                        onError: (e) =>
+                          Alert.alert("Not blocked", e instanceof ApiError ? e.message : "We could not do that just now. Please try again."),
+                      },
+                    ),
+                },
+              ],
+            );
+          }}
+        >
+          <Text style={styles.report}>{block.isPending ? "Blocking…" : `Block ${p.first_name ?? "this player"}`}</Text>
+        </Pressable>
       ) : null}
     </ScrollView>
   );
