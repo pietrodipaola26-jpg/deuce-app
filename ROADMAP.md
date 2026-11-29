@@ -237,13 +237,14 @@ everything here stays invisible to real users until the founder opens it.
   games and messages? stop joining the other's games?) and whether the other
   person can tell.
 
-### S2. Thread message filter — **Opus** — status: in review (deuce `mobile/message-filter`, 00054)
+### S2. Thread message filter — **Opus** — status: done ([deuce #58](https://github.com/pietrodipaola26-jpg/deuce/pull/58), 00054 pushed)
 - **Built:** slurs, sexual insults and threats (English and Italian) refused in messages, game titles and notes, names and bio; phone numbers, emails, handles and messaging links refused in threads. Word list in `private.filter_words`, editable from the SQL editor.
 - **Repository:** deuce. **Branch:** `mobile/message-filter`, migration **00054**.
 - **Do:** refuse or hold obvious abuse and contact-scraping in thread messages,
   in the database so the website and the app share it; a clear sentence back.
 
-### S3. Rate limits in the database — **Opus** — status: todo
+### S3. Rate limits in the database — **Opus** — status: in review (deuce `mobile/db-limits`, 00055)
+- **Built:** per-member counters checked by insert triggers on games, joins and waiting lists, messages, reports, feedback, blocks and clubs; budgets in `private.rate_budgets`, the same as Upstash.
 - **Repository:** deuce. **Branch:** `mobile/db-limits`, migration **00055**.
 - **Do:** make the limits on posting, joining, messaging and reporting hold
   even for a direct Supabase call (counts per account and window, checked in
