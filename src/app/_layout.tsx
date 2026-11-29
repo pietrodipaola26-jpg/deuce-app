@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { colors } from "@/constants/theme";
+import { useGameNudges } from "@/lib/alerts";
 import { usePush } from "@/lib/push";
 import { SessionProvider, useSession } from "@/lib/session";
 
@@ -61,15 +62,19 @@ function Routes() {
           <Stack.Screen name="feedback" options={{ title: "Feedback", presentation: "modal" }} />
         </Stack.Protected>
       </Stack>
-      {stage === "member" ? <Push /> : null}
+      {stage === "member" ? <MemberEffects /> : null}
     </>
   );
 }
 
-/** After the Stack, so its screens exist when a tapped notification opens one. */
-function Push() {
+/**
+ * What runs for a signed in member. After the Stack, so its screens exist when
+ * a tapped notification opens one.
+ */
+function MemberEffects() {
   const { profile } = useSession();
   usePush(profile?.id);
+  useGameNudges(profile?.id);
   return null;
 }
 

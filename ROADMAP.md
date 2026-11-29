@@ -150,8 +150,7 @@ Two sessions must never write the same number. Use the one given in the task.
   focus with `useScreenRefresh`.
 - **Left for later:** Memberships rows do not open an organisation and "All
   organisations" is absent until O2 (which also adds the Events tab or link).
-  Opening the app does not write the "did it happen?" and "rate" alerts as the
-  website does (`collect_game_nudges`): that needs a `/api/mobile` endpoint.
+  The "did it happen?" and "rate" alerts are H5.
 
 ### H2. Feed filters — **Sonnet** — status: todo
 - **Needs:** H1. **Branch:** `app/feed-filters`.
@@ -169,6 +168,12 @@ Two sessions must never write the same number. Use the one given in the task.
   text, `expo-font`), its icons (`src/components/brand/icons.tsx`, as SVG),
   avatar tints (`profiles.tint`), the level meter, then every screen's wording
   checked against the website.
+
+### H5. Game alerts on opening the app — **Sonnet** — status: done (PRLINK, [deuce #55](https://github.com/pietrodipaola26-jpg/deuce/pull/55))
+- **Branches:** `app/nudges` here, `mobile/nudges` in deuce.
+- **Do:** `POST /api/mobile/notifications/collect` (`collect_game_nudges`, as
+  the website's member layout does), called when the app opens or returns, then
+  the alerts read again. Merge and deploy the deuce pull request first.
 
 ---
 
