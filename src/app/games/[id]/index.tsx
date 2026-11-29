@@ -101,6 +101,7 @@ export default function GameScreen() {
             <Text style={text.body}>{g.venue.area}</Text>
           )}
           {g.venue.travel ? <Text style={text.small}>{g.venue.travel}</Text> : null}
+          <ClubContact venue={g.venue} />
         </View>
 
         {g.note ? (
@@ -234,6 +235,48 @@ function RemovePlayer({ gameId, playerId, name }: { gameId: string; playerId: st
       >
         <Text style={styles.removeText}>{pending ? "Removing…" : "Remove"}</Text>
       </Pressable>
+    </View>
+  );
+}
+
+/**
+ * The club's phone and booking site, as the website shows them under "Where":
+ * tap to call, or open the booking site. Where either is missing, say so.
+ */
+function ClubContact({
+  venue,
+}: {
+  venue: { phone: string | null; booking_url: string | null; contact_source: string | null };
+}) {
+  let site: string | null = null;
+  try {
+    site = venue.booking_url ? new URL(venue.booking_url).host.replace(/^www\./, "") : null;
+  } catch {
+    site = null;
+  }
+  const missing = [!venue.phone && "phone number", !site && "booking site"].filter(Boolean).join(" or ");
+  return (
+    <View style={{ marginTop: 10, gap: 6 }}>
+      {site || venue.phone ? (
+        <View style={styles.contactRow}>
+          {venue.booking_url && site ? (
+            <Pressable accessibilityRole="link" style={styles.contactPill} onPress={() => Linking.openURL(venue.booking_url!)}>
+              <Text style={styles.contactPillText}>Book on {site}</Text>
+            </Pressable>
+          ) : null}
+          {venue.phone ? (
+            <Pressable
+              accessibilityRole="link"
+              style={styles.contactPill}
+              onPress={() => Linking.openURL(`tel:${venue.phone!.replace(/\s/g, "")}`)}
+            >
+              <Text style={styles.contactPillText}>{venue.phone}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      {missing ? <Text style={text.small}>We do not have this club&apos;s {missing} yet.</Text> : null}
+      {venue.contact_source && (site || venue.phone) ? <Text style={text.small}>{venue.contact_source}</Text> : null}
     </View>
   );
 }
@@ -411,6 +454,9 @@ const styles = StyleSheet.create({
     borderTopColor: "#dfe6e1",
     backgroundColor: colors.paper,
   },
+  contactRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  contactPill: { borderRadius: 999, borderWidth: 1, borderColor: "#e3e9e4", backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 9 },
+  contactPillText: { fontSize: 15, fontWeight: "600", color: colors.ink },
   removeRow: { alignItems: "flex-end", paddingBottom: 8, gap: 4 },
   removeText: { fontSize: 14, fontWeight: "600", color: "#b42318" },
   threadLink: {

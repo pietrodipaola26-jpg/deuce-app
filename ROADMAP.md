@@ -117,7 +117,7 @@ Two sessions must never write the same number. Use the one given in the task.
 - **Do:** on the game screen, for the host before the start, "Remove" next to
   each other player, asking for a reason; `POST /games/:id/remove`.
 
-### A3. Club phone and booking link — **Haiku** — status: todo
+### A3. Club phone and booking link — **Haiku** — status: done (PR open, see below)
 - **Branch:** `app/club-contact`. **Copy:** the club block at the end of
   `../Deuce-repo/src/app/(app)/games/[id]/page.tsx` (00050, 00051).
 - **Do:** read `phone`, `booking_url`, `contact_source` with the venue; show
