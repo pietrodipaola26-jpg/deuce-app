@@ -56,6 +56,7 @@ organisation set up.
 | `POST /games/:id/view` | member | none | `{ ok }` |
 | `POST /venues` | either | `{ name, area, address?, travel?, surface, roof: "indoor"\|"winter"\|"open" }` | `{ id, message }` (201) |
 | `POST /notifications/read` | member | none | `{ ok }` |
+| `POST /notifications/collect` | member | none | `{ ok, written }`: writes the "did it happen?" and rating alerts that are due |
 | `POST /reports` | either | `{ subjectId, gameId?, reason, detail? }` | `{ ok, message }` |
 | `POST /feedback` | member | `{ page, body }` | `{ ok }` |
 | `POST /push-token` | user | `{ token }` (an Expo push token): this phone gets my alerts | `{ ok }` |

@@ -127,9 +127,7 @@ export function usePush(userId: string | undefined) {
     };
     void run();
     const app = AppState.addEventListener("change", (state) => {
-      if (state !== "active") return;
-      void run();
-      void refetch();
+      if (state === "active") void run();
     });
     const token = Notifications.addPushTokenListener(() => void run());
     return () => {
@@ -137,7 +135,7 @@ export function usePush(userId: string | undefined) {
       app.remove();
       token.remove();
     };
-  }, [userId, refetch]);
+  }, [userId]);
 
   // A push that arrives while the app is open means there is a new alert.
   useEffect(() => {
