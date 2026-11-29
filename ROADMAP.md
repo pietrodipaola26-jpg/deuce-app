@@ -21,8 +21,8 @@ time**. Each task is a brief a fresh session can pick up on its own.
    reference for every behaviour and every sentence a member reads.
 4. **Branches:** one per task, named in the task (`app/…` here,
    `mobile/…` in `../Deuce-repo`). App branches start from `main`; website
-   branches start from the branch named in the task (the mobile API is not
-   merged yet, see "Open pull requests").
+   branches start from the branch named in the task, or from `main` once that
+   branch is merged (see "Open pull requests").
 5. **Done means:** `npm run check` passes here; in `../Deuce-repo`,
    `npm run check` and, if the database changed, `npm run test:schema`; the
    feature tried in the iOS Simulator against the local stack; a pull request
@@ -35,7 +35,8 @@ time**. Each task is a brief a fresh session can pick up on its own.
 Keep these edits small and rebase on `main` before opening the pull request:
 
 - `src/app/_layout.tsx`: each task adds only its own `Stack.Screen` lines.
-- `src/app/index.tsx` (the feed header) and `src/app/settings.tsx` (rows).
+- `src/app/(tabs)/_layout.tsx` (the tab bar) and `src/app/(tabs)/settings.tsx`
+  (rows).
 - `API.md`: each task adds only its own rows.
 - `../Deuce-repo/src/lib/api/mobile.ts`: add helpers at the end, never reshape.
 
@@ -65,9 +66,9 @@ Two sessions must never write the same number. Use the one given in the task.
 | Branch | Repository | What | Status |
 |---|---|---|---|
 | `mobile/api-endpoints` | deuce | Mobile API: sign-in, deletion, export, reports, feedback | [#52](https://github.com/pietrodipaola26-jpg/deuce/pull/52) merged into `main` |
-| `mobile/game-endpoints` | deuce | Mobile API: games, seats, threads, profiles, clubs | [#53](https://github.com/pietrodipaola26-jpg/deuce/pull/53) merged into `mobile/api-endpoints` only, **not on `main`** |
-| `mobile/push` | deuce | #53's endpoints, push tokens (00052), sender, privacy line | [#54](https://github.com/pietrodipaola26-jpg/deuce/pull/54) open |
-| `app/push` | deuce-app | Push in the app | [#1](https://github.com/pietrodipaola26-jpg/deuce-app/pull/1) open |
+| `mobile/game-endpoints` | deuce | Mobile API: games, seats, threads, profiles, clubs | [#53](https://github.com/pietrodipaola26-jpg/deuce/pull/53) merged into `mobile/api-endpoints`; on `main` through #54 |
+| `mobile/push` | deuce | #53's endpoints, push tokens (00052), sender, privacy line | [#54](https://github.com/pietrodipaola26-jpg/deuce/pull/54) merged into `main` |
+| `app/push` | deuce-app | Push in the app | [#1](https://github.com/pietrodipaola26-jpg/deuce-app/pull/1) merged into `main` |
 
 ---
 
@@ -75,8 +76,8 @@ Two sessions must never write the same number. Use the one given in the task.
 
 | Action | Unblocks | Status |
 |---|---|---|
-| Merge deuce #54 (brings #53's endpoints to `main`) | the app working against the live site | todo |
-| Approve the privacy wording in deuce #54, before merging it | P1 | todo |
+| Merge deuce #54 (brings #53's endpoints to `main`) | the app working against the live site | done |
+| Approve the privacy wording in deuce #54, before merging it | P1 | done (merged with #54) |
 | Create a free Expo account, share the project id | P1 real delivery, publishing | todo |
 | Apple Developer account + EU trader declaration | L1, publishing | todo |
 | Push each migration after its pull request is merged | P1, S1 to S4 | todo |
@@ -137,15 +138,20 @@ Two sessions must never write the same number. Use the one given in the task.
 
 ## Track H: player pages like the website's
 
-### H1. Home — **Sonnet** — status: in progress (H1 Home screen)
+### H1. Home — **Sonnet** — status: done (PRLINK)
 - **Branch:** `app/home`. **Copy:** `../Deuce-repo/src/app/(app)/home/page.tsx`.
 - **Do:** a Home screen as the first screen: next games, recent games marked
   "pending playing confirmation" or "pending rating", alerts and memberships.
   The feed moves to its own screen, reached as on the website. Consider tabs
   (Home, Games, My games, Alerts, Me) matching the website's navigation
   (`src/components/app/app-nav.tsx`).
-- **Touches:** `_layout.tsx` and `index.tsx` heavily: run H1 before H2 and before
-  other tasks that edit the header.
+- **Built:** tabs in `src/app/(tabs)`: Home (`index`), Games (the feed,
+  `games`), My games, Alerts, Me (`settings`). A screen in a tab reads again on
+  focus with `useScreenRefresh`.
+- **Left for later:** Memberships rows do not open an organisation and "All
+  organisations" is absent until O2 (which also adds the Events tab or link).
+  Opening the app does not write the "did it happen?" and "rate" alerts as the
+  website does (`collect_game_nudges`): that needs a `/api/mobile` endpoint.
 
 ### H2. Feed filters — **Sonnet** — status: todo
 - **Needs:** H1. **Branch:** `app/feed-filters`.
@@ -181,6 +187,8 @@ everything here stays invisible to real users until the founder opens it.
 
 ### O2. Player side: events and organisations — **Sonnet** — status: todo
 - **Needs:** O1. **Branch:** `app/events`.
+- **Also:** make Home's Memberships rows open the organisation, with "All
+  organisations" under them.
 - **Copy:** `src/app/(app)/events`, `src/app/(app)/organisations`, `src/components/events`, `src/components/organiser/membership-button.tsx`.
 
 ### O3. Organiser area — **Sonnet** — status: todo

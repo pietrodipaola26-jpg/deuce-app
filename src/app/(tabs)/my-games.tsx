@@ -4,12 +4,14 @@ import { GameCard } from "@/components/game-card";
 import { text } from "@/components/ui";
 import { colors } from "@/constants/theme";
 import { useMyGames } from "@/lib/games";
+import { useScreenRefresh } from "@/lib/refresh";
 import { useSession } from "@/lib/session";
 
 /** MY GAMES: the games the member is in, coming and recent. */
 export default function MyGames() {
   const { profile } = useSession();
   const mine = useMyGames(profile?.id);
+  const pull = useScreenRefresh(mine.refetch);
 
   const sections = [
     { title: "Coming up", data: mine.data?.coming ?? [] },
@@ -24,7 +26,7 @@ export default function MyGames() {
       keyExtractor={(g) => g.id}
       stickySectionHeadersEnabled={false}
       refreshControl={
-        <RefreshControl refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()} tintColor={colors.inkFaint} />
+        <RefreshControl {...pull} tintColor={colors.inkFaint} />
       }
       renderSectionHeader={({ section }) => <Text style={styles.header}>{section.title}</Text>}
       ItemSeparatorComponent={() => <View style={{ height: 10 }} />}

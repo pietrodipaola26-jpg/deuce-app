@@ -6,6 +6,7 @@ import { text } from "@/components/ui";
 import { colors } from "@/constants/theme";
 import { useAlerts, useMarkAlertsRead } from "@/lib/alerts";
 import { formatDay, formatTime } from "@/lib/format";
+import { useScreenRefresh } from "@/lib/refresh";
 import { useSession } from "@/lib/session";
 
 /**
@@ -18,6 +19,7 @@ export default function Alerts() {
   const { profile } = useSession();
   const alerts = useAlerts(profile?.id);
   const markRead = useMarkAlertsRead(profile?.id);
+  const pull = useScreenRefresh(alerts.refetch);
 
   // Mark read when the screen is seen, not when the list first loads, so a
   // member who comes back later still sees which ones are new.
@@ -35,7 +37,7 @@ export default function Alerts() {
       data={alerts.data ?? []}
       keyExtractor={(a) => a.id}
       refreshControl={
-        <RefreshControl refreshing={alerts.isRefetching} onRefresh={() => void alerts.refetch()} tintColor={colors.inkFaint} />
+        <RefreshControl {...pull} tintColor={colors.inkFaint} />
       }
       ItemSeparatorComponent={() => <View style={styles.rule} />}
       renderItem={({ item }) => {

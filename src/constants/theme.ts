@@ -16,4 +16,8 @@ export const colors = {
   courtDeep: "#c9ea36",
   courtWash: "#f4fad9",
   courtText: "#476f10",
+  warn: "#975c07",
+  warnWash: "#fdf3e2",
+  danger: "#b3261e",
+  dangerWash: "#fceded",
 } as const;

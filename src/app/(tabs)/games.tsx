@@ -1,12 +1,12 @@
-import { Link, Stack } from "expo-router";
+import { Link } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
 import { GameCard } from "@/components/game-card";
 import { Chip, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
-import { useAlerts } from "@/lib/alerts";
 import { useFeed, type FeedFilters } from "@/lib/games";
+import { useScreenRefresh } from "@/lib/refresh";
 import { useSession } from "@/lib/session";
 
 type SportFilter = "all" | "tennis" | "padel";
@@ -20,8 +20,6 @@ type SportFilter = "all" | "tennis" | "padel";
  */
 export default function Feed() {
   const { profile } = useSession();
-  const alerts = useAlerts(profile?.id);
-  const unread = (alerts.data ?? []).filter((a) => !a.read_at).length;
   const [sport, setSport] = useState<SportFilter>("all");
   const [fitsMe, setFitsMe] = useState(true);
 
@@ -35,42 +33,17 @@ export default function Feed() {
 
   const feed = useFeed(profile?.community_id, filters);
   const userId = profile?.id;
+  const pull = useScreenRefresh(feed.refetch);
 
   return (
     <View style={styles.page}>
-      <Stack.Screen
-        options={{
-          title: "Games",
-          headerLeft: () => (
-            <Link href="/my-games" asChild>
-              <Pressable accessibilityRole="button" hitSlop={12}>
-                <Text style={styles.headerLink}>My games</Text>
-              </Pressable>
-            </Link>
-          ),
-          headerRight: () => (
-            <View style={styles.headerRow}>
-              <Link href="/alerts" asChild>
-                <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Alerts, ${unread} new` : "Alerts"} hitSlop={8}>
-                  <Text style={styles.headerLink}>Alerts{unread ? ` · ${unread}` : ""}</Text>
-                </Pressable>
-              </Link>
-              <Link href="/settings" asChild>
-                <Pressable accessibilityRole="button" hitSlop={8}>
-                  <Text style={styles.headerLink}>Me</Text>
-                </Pressable>
-              </Link>
-            </View>
-          ),
-        }}
-      />
       <FlatList
         data={feed.data ?? []}
         keyExtractor={(g) => g.id}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         refreshControl={
-          <RefreshControl refreshing={feed.isRefetching} onRefresh={() => void feed.refetch()} tintColor={colors.inkFaint} />
+          <RefreshControl {...pull} tintColor={colors.inkFaint} />
         }
         ListHeaderComponent={
           <View style={styles.filters}>
@@ -124,7 +97,7 @@ export default function Feed() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   list: { padding: 16, paddingBottom: 120 },
-  fab: { position: "absolute", left: 16, right: 16, bottom: 32 },
+  fab: { position: "absolute", left: 16, right: 16, bottom: 16 },
   fabButton: {
     minHeight: 54,
     borderRadius: 999,
@@ -139,8 +112,6 @@ const styles = StyleSheet.create({
   fabText: { fontSize: 17, fontWeight: "700", color: colors.ink },
   filters: { gap: 10, marginBottom: 16 },
   chips: { flexDirection: "row", gap: 8 },
-  headerRow: { flexDirection: "row", gap: 16 },
-  headerLink: { fontSize: 16, color: colors.courtText, fontWeight: "500" },
   empty: { textAlign: "center", marginTop: 40 },
   emptyBox: { alignItems: "center", gap: 8, marginTop: 48, paddingHorizontal: 24 },
   emptyTitle: { fontSize: 20, fontWeight: "700", color: colors.ink },
