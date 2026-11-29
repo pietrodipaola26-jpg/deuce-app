@@ -2,6 +2,7 @@ import type { QueryData } from "@supabase/supabase-js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
+import { milanDayRange, timeOfDay, type TimeOfDay } from "@/lib/format";
 import { ANSWER_HOURS, gameState } from "@/lib/lifecycle";
 import { supabase } from "@/lib/supabase";
 
@@ -26,6 +27,14 @@ export type Game = QueryData<ReturnType<typeof gameQuery>>[number];
 
 export type FeedFilters = {
   sport?: "tennis" | "padel";
+  /** Games whose range includes this level. Takes the place of fitsMe. */
+  level?: number;
+  /** A Milan date, "2026-11-17". */
+  day?: string;
+  /** When in the day the game starts, Milan time. */
+  time?: TimeOfDay;
+  /** Only games with a seat free. */
+  openOnly?: boolean;
   /** The member's own levels, to show only games they could join. */
   fitsMe?: { tennis: number | null; padel: number | null };
 };
@@ -41,10 +50,20 @@ export function useFeed(communityId: string | undefined, filters: FeedFilters) {
         .neq("status", "cancelled")
         .gt("starts_at", new Date().toISOString())
         .order("starts_at", { ascending: true })
-        .limit(60);
+        // More rows when the time of day is filtered here rather than in the
+        // query, so a morning filter still finds mornings beyond the first 60.
+        .limit(filters.time ? 300 : 60);
 
       if (filters.sport) query = query.eq("sport", filters.sport);
-      if (filters.fitsMe) {
+      if (filters.day) {
+        const { from, to } = milanDayRange(filters.day);
+        query = query.gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString());
+      }
+      if (filters.openOnly) query = query.eq("status", "open");
+      // A level matches when the game's range includes it, not only when equal.
+      if (filters.level !== undefined) {
+        query = query.lte("level_min", filters.level).gte("level_max", filters.level);
+      } else if (filters.fitsMe) {
         const { tennis, padel } = filters.fitsMe;
         const clauses: string[] = [];
         if (tennis != null) clauses.push(`and(sport.eq.tennis,level_min.lte.${tennis},level_max.gte.${tennis})`);
@@ -54,7 +73,10 @@ export function useFeed(communityId: string | undefined, filters: FeedFilters) {
 
       const { data, error } = await query;
       if (error) throw new Error("We could not load the games. Pull down to try again.");
-      return data ?? [];
+      // The hour in Milan is not something the API can filter on, so the time of
+      // day is applied here.
+      const rows = data ?? [];
+      return filters.time ? rows.filter((g) => timeOfDay(g.starts_at) === filters.time).slice(0, 60) : rows;
     },
   });
 }
