@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
-import { Button, Chip, Field, FormError } from "@/components/ui";
+import { Button, Chip, Field, FormError , text } from "@/components/ui";
 import { LEVELS, SPORTS, type SportId } from "@/constants/levels";
 import { colors } from "@/constants/theme";
 import { api, ApiError } from "@/lib/api";
@@ -83,14 +84,19 @@ function ProfileForm({ initial, onSaved }: { initial: Initial; onSaved: () => Pr
   }
 
   return (
-    <Screen footer={<Button label="Save" onPress={save} pending={pending} />}>
+    <Screen footer={<Button label="Save your profile" onPress={save} pending={pending} />}>
       <Field label="First name" value={firstName} onChangeText={setFirstName} error={errors.firstName} />
       <Field label="Surname" hint="In full, as on your student card." value={lastName} onChangeText={setLastName} error={errors.lastName} />
+      <Text style={styles.title}>What do you play, and how well?</Text>
+      <Text style={[text.small, { marginBottom: 14 }]}>
+        A level for each sport you play, because almost nobody is the same standard at both. This is what decides which games
+        you can join. Changing it does not affect games you are already in.
+      </Text>
       {SPORTS.map((sport) => (
         <View key={sport.id} style={styles.section}>
           <Text style={styles.title}>{sport.label}</Text>
           <View style={styles.chips}>
-            <Chip label="I don't play" selected={levels[sport.id] === null} onPress={() => setLevels((l) => ({ ...l, [sport.id]: null }))} />
+            <Chip label="You do not play this" selected={levels[sport.id] === null} onPress={() => setLevels((l) => ({ ...l, [sport.id]: null }))} />
             {LEVELS.map((l) => (
               <Chip key={l.value} label={`${l.value} ${l.name}`} selected={levels[sport.id] === l.value} onPress={() => setLevels((all) => ({ ...all, [sport.id]: l.value }))} />
             ))}
@@ -99,7 +105,7 @@ function ProfileForm({ initial, onSaved }: { initial: Initial; onSaved: () => Pr
       ))}
       {errors.tennisLevel || errors.padelLevel ? <FormError message={errors.tennisLevel || errors.padelLevel} /> : null}
       <View style={styles.section}>
-        <Text style={styles.title}>Languages you play in</Text>
+        <Text style={styles.title}>Languages</Text>
         <View style={styles.chips}>
           {COMMON_LANGUAGES.map((l) => (
             <Chip

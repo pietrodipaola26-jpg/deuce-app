@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
+import { face, fontFiles } from "@/constants/fonts";
 import { colors } from "@/constants/theme";
 import { useGameNudges } from "@/lib/alerts";
 import { usePush } from "@/lib/push";
@@ -24,11 +26,15 @@ const queryClient = new QueryClient({
 function Routes() {
   const { stage } = useSession();
 
-  useEffect(() => {
-    if (stage !== "loading") SplashScreen.hideAsync();
-  }, [stage]);
+  // A font that fails to load is no reason to stay on the splash screen.
+  const [fontsLoaded, fontsError] = useFonts(fontFiles);
+  const ready = stage !== "loading" && (fontsLoaded || !!fontsError);
 
-  if (stage === "loading") return null;
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
 
   return (
     <>
@@ -37,6 +43,7 @@ function Routes() {
           headerShadowVisible: false,
           headerStyle: { backgroundColor: colors.paper },
           headerTintColor: colors.ink,
+          headerTitleStyle: { fontFamily: face("display", 600) },
           headerBackButtonDisplayMode: "minimal",
           contentStyle: { backgroundColor: colors.paper },
         }}

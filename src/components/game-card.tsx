@@ -1,77 +1,153 @@
 import { Link } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
+import { Avatar, AvatarStack } from "@/components/avatar";
+import { IndoorIcon, PinIcon, SportIcon, SunIcon } from "@/components/icons";
+import { LevelMeter } from "@/components/level-meter";
+import { StatusChip, type ChipTone } from "@/components/status-chip";
+import { SurfaceMark } from "@/components/surface-mark";
+import { Text } from "@/components/text";
 import { colors } from "@/constants/theme";
-import { formatDay, formatLevels, formatPrice, formatTime, hasStarted } from "@/lib/format";
+import { formatCardDay, formatPrice, formatTime, playerName } from "@/lib/format";
 import type { Game } from "@/lib/games";
 import { gameState } from "@/lib/lifecycle";
+import { useSession } from "@/lib/session";
 
-/** Where a game stands, or what is still the member's to do. Replaces "You’re in". */
-export type Badge = { label: string; tone: "danger" | "warn" | "plain" };
+/** What is still the member's to do. Takes the place of the status chip. */
+export type Badge = { label: string; tone: "danger" | "warn" };
+
+/** Where a game is in its life, in the website's words and order. */
+function statusOf(game: Game, mine: boolean): { label: string; tone: ChipTone } {
+  const left = game.spots - game.taken;
+  switch (gameState(game)) {
+    case "cancelled":
+      return { label: "Cancelled", tone: "plain" };
+    case "played":
+      return { label: "Played", tone: "plain" };
+    case "unfilled":
+      return { label: "Did not fill", tone: "plain" };
+    case "answering":
+      return { label: "Did it happen?", tone: "accent" };
+    case "not_played":
+      return { label: "Did not happen", tone: "plain" };
+    case "unconfirmed":
+      return { label: "Not confirmed", tone: "plain" };
+    case "playing":
+      return { label: "Playing now", tone: "live" };
+    default:
+      if (mine) return { label: "You are in", tone: "accent" };
+      if (left <= 0) return { label: game.waiting > 0 ? `Full · ${game.waiting} waiting` : "Full", tone: "plain" };
+      return { label: `${left} ${left === 1 ? "spot" : "spots"} left`, tone: "live" };
+  }
+}
 
 /**
- * A game in the feed: everything somebody needs to decide, on one card.
- * Time, sport, club, level in words, price each, and how many places are left.
+ * THE GAME CARD, the website's (components/game/game-card.tsx): sport and
+ * surface, when, where and how to get there, the level, the price, the host and
+ * who is going. The whole card opens the game.
  */
 export function GameCard({ game, mine, badge }: { game: Game; mine: boolean; badge?: Badge }) {
-  const left = game.spots - game.taken;
+  const { profile } = useSession();
+  const status = badge ?? statusOf(game, mine);
   const cancelled = game.status === "cancelled";
-  const playing = gameState(game) === "playing";
-  const over = !cancelled && !playing && hasStarted(game.starts_at);
-  const full = !cancelled && !over && !playing && (game.status === "full" || left <= 0);
-  const big = cancelled ? "Off" : playing ? "Now" : over ? "Done" : full ? "Full" : String(left);
-  const small = cancelled
-    ? "cancelled"
-    : playing
-    ? "playing"
-    : over
-      ? game.completed_at
-        ? "played"
-        : "finished"
-      : full
-      ? mine
-        ? "you're in"
-        : game.waiting > 0
-          ? `${game.waiting} waiting`
-          : "waitlist"
-      : left === 1
-        ? "place"
-        : "places";
+  const host = game.players.find((p) => p.is_host)?.profile ?? null;
+  const sport = game.sport === "tennis" ? "Tennis" : "Padel";
+
+  // Said on the card rather than discovered on the button.
+  const myLevel = profile ? (game.sport === "tennis" ? profile.tennis_level : profile.padel_level) : undefined;
+  const warning =
+    mine || cancelled || myLevel === undefined
+      ? null
+      : myLevel === null
+        ? `You have not set a ${sport.toLowerCase()} level yet, so you cannot join this one.`
+        : myLevel < game.level_min || myLevel > game.level_max
+          ? `This game asks for level ${game.level_min}${game.level_max !== game.level_min ? ` to ${game.level_max}` : ""}, and your ${sport.toLowerCase()} level is ${myLevel}.`
+          : null;
 
   return (
     <Link href={{ pathname: "/games/[id]", params: { id: game.id } }} asChild>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${game.sport} at ${game.venue.name}, ${formatDay(game.starts_at)} at ${formatTime(game.starts_at)}${badge ? `, ${badge.label}` : ""}`}
+        accessibilityLabel={`${sport} at ${game.venue.name}, ${formatCardDay(game.starts_at)} at ${formatTime(game.starts_at)}, ${status.label}`}
       >
         {/* The styles live on an inner View: Link passes its own style to its
             child, which would replace a style given to the Pressable. */}
-        <View style={styles.card}>
-        {badge ? (
-          <Text style={[styles.badge, badgeTones[badge.tone]]}>{badge.label}</Text>
-        ) : null}
-        <View style={styles.main}>
-        <View style={styles.when}>
-          <Text style={styles.time}>{formatTime(game.starts_at)}</Text>
-          <Text style={styles.day}>{formatDay(game.starts_at)}</Text>
-        </View>
-        <View style={styles.body}>
-          <View style={styles.row}>
-            <Text style={styles.sport}>{game.sport === "padel" ? "Padel" : "Tennis"}</Text>
-            {mine && !badge ? <Text style={styles.mine}>You’re in</Text> : null}
+        <View style={[styles.card, cancelled && { opacity: 0.7 }]}>
+          <View style={styles.top}>
+            <View style={styles.fact}>
+              <SportIcon sport={game.sport} size={17} color={colors.inkSoft} />
+              <Text style={styles.sport}>{sport}</Text>
+            </View>
+            <SurfaceMark surface={game.surface} />
+            <View style={styles.fact}>
+              {game.indoor ? <IndoorIcon size={16} color={colors.inkSoft} /> : <SunIcon size={16} color={colors.inkSoft} />}
+              <Text style={styles.soft}>{game.indoor ? "Indoor" : "Outdoor"}</Text>
+            </View>
+            <View style={styles.status}>
+              <StatusChip label={status.label} tone={status.tone} />
+            </View>
           </View>
-          <Text style={styles.venue} numberOfLines={1}>
-            {game.title || game.venue.name}
-          </Text>
-          <Text style={styles.meta} numberOfLines={2}>
-            {formatLevels(game.level_min, game.level_max)} · {formatPrice(game.price_cents)} · {game.minutes} min
-          </Text>
-        </View>
-        <View style={[styles.places, full || cancelled || over || playing ? styles.placesFull : null]}>
-          <Text style={[styles.placesNumber, full || cancelled || over || playing ? styles.placesTextFull : null]}>{big}</Text>
-          <Text style={[styles.placesLabel, full || cancelled || over || playing ? styles.placesTextFull : null]}>{small}</Text>
-        </View>
-        </View>
+
+          <View style={styles.body}>
+            {game.title ? <Text style={styles.title}>{game.title}</Text> : null}
+            <View style={styles.when}>
+              <Text style={styles.time}>{formatTime(game.starts_at)}</Text>
+              <Text style={styles.soft}>
+                <Text style={styles.day}>{formatCardDay(game.starts_at)}</Text>
+                <Text style={styles.faint}> · {game.minutes} min</Text>
+              </Text>
+            </View>
+            <StatusChip
+              label={game.court_booked ? "Court's Booked" : "Court's Not Booked"}
+              tone={game.court_booked ? "accent" : "plain"}
+            />
+
+            <View style={{ gap: 4 }}>
+              <Text style={styles.venue}>
+                {game.venue.name}
+                {!game.venue.is_active ? (
+                  <Text style={styles.withdrawn}>  withdrawn</Text>
+                ) : !game.venue.is_verified ? (
+                  <Text style={styles.added}>  added by a player</Text>
+                ) : null}
+              </Text>
+              <View style={styles.pin}>
+                <PinIcon size={15} color={colors.inkFaint} />
+                <Text style={[styles.soft, { flex: 1 }]}>
+                  {game.venue.area}
+                  {game.venue.travel ? <Text style={styles.faint}> · {game.venue.travel}</Text> : null}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.level}>
+              <LevelMeter min={game.level_min} max={game.level_max} />
+              <Text style={styles.price}>{formatPrice(game.price_cents)}</Text>
+            </View>
+
+            {host ? (
+              <View style={styles.host}>
+                <Avatar person={host} size={30} />
+                <Text style={[styles.soft, { flex: 1 }]}>
+                  <Text style={styles.day}>{playerName(host)}</Text>
+                  <Text style={styles.faint}> hosting</Text>
+                  {game.note ? `\n“${game.note}”` : ""}
+                </Text>
+              </View>
+            ) : null}
+
+            {game.provides.length > 0 ? (
+              <Text style={styles.small}>Host brings: {game.provides.join(", ").toLowerCase()}</Text>
+            ) : null}
+            {warning ? <Text style={styles.warning}>{warning}</Text> : null}
+
+            <View style={styles.going}>
+              <AvatarStack people={game.players.map((p) => p.profile)} spots={game.spots} />
+              <Text style={styles.count}>
+                {game.taken}/{game.spots}
+              </Text>
+            </View>
+          </View>
         </View>
       </Pressable>
     </Link>
@@ -79,50 +155,27 @@ export function GameCard({ game, mine, badge }: { game: Game; mine: boolean; bad
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: 10,
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#e3e9e4",
-    padding: 14,
-  },
-  main: { flexDirection: "row", alignItems: "center", gap: 14 },
-  badge: { alignSelf: "flex-start", fontSize: 12, fontWeight: "700", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, overflow: "hidden" },
-  when: { width: 72, alignItems: "flex-start" },
-  time: { fontSize: 20, fontWeight: "700", color: colors.ink, fontVariant: ["tabular-nums"] },
-  day: { fontSize: 13, color: colors.inkFaint },
-  body: { flex: 1, gap: 2 },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  sport: { fontSize: 13, fontWeight: "700", letterSpacing: 0.4, color: colors.courtText, textTransform: "uppercase" },
-  mine: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.ink,
-    backgroundColor: colors.court,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    overflow: "hidden",
-  },
-  venue: { fontSize: 17, fontWeight: "600", color: colors.ink },
-  meta: { fontSize: 14, color: colors.inkSoft },
-  places: {
-    minWidth: 58,
-    alignItems: "center",
-    borderRadius: 14,
-    backgroundColor: colors.courtWash,
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-  },
-  placesFull: { backgroundColor: "#eef1ee" },
-  placesNumber: { fontSize: 20, fontWeight: "800", color: colors.ink, fontVariant: ["tabular-nums"] },
-  placesLabel: { fontSize: 11, color: colors.inkSoft },
-  placesTextFull: { color: colors.inkFaint },
-});
-
-const badgeTones = StyleSheet.create({
-  danger: { color: colors.danger, backgroundColor: colors.dangerWash },
-  warn: { color: colors.warn, backgroundColor: colors.warnWash },
-  plain: { color: colors.inkSoft, backgroundColor: "#eef1ee" },
+  card: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: "#e2eadf", overflow: "hidden" },
+  top: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 8, paddingHorizontal: 16, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#e2eadf" },
+  status: { marginLeft: "auto" },
+  fact: { flexDirection: "row", alignItems: "center", gap: 6 },
+  sport: { fontSize: 14, fontWeight: "500", color: colors.ink },
+  body: { padding: 16, gap: 12 },
+  title: { fontFamily: "display", fontSize: 19, fontWeight: "600", color: colors.ink },
+  when: { flexDirection: "row", alignItems: "baseline", gap: 12 },
+  time: { fontFamily: "display", fontSize: 28, fontWeight: "500", color: colors.ink, fontVariant: ["tabular-nums"] },
+  day: { fontWeight: "500", color: colors.ink },
+  soft: { fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  faint: { color: colors.inkFaint },
+  venue: { fontFamily: "display", fontSize: 17, fontWeight: "500", color: colors.ink },
+  withdrawn: { fontFamily: "Figtree_400Regular", fontSize: 12, color: colors.warn },
+  added: { fontFamily: "Figtree_400Regular", fontSize: 12, color: colors.inkFaint },
+  pin: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  level: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10, backgroundColor: colors.paper, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  price: { fontFamily: "display", fontSize: 14, fontWeight: "500", color: colors.ink },
+  host: { flexDirection: "row", gap: 10 },
+  small: { fontSize: 12, color: colors.inkFaint },
+  warning: { fontSize: 12, lineHeight: 18, color: colors.warn },
+  going: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderTopColor: "#e2eadf", paddingTop: 14 },
+  count: { fontFamily: "display", fontSize: 12, fontWeight: "500", color: colors.inkFaint },
 });

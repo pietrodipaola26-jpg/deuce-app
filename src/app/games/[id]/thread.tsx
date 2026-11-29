@@ -1,19 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { useGame } from "@/lib/games";
+import { Avatar } from "@/components/avatar";
+import { Text, TextInput } from "@/components/text";
 import { FormError, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
 import { api, ApiError } from "@/lib/api";
@@ -37,8 +30,11 @@ type Message = {
   created_at: string;
   removed_at: string | null;
   sender_id: string | null;
-  sender: { first_name: string | null; last_name: string | null } | null;
+  sender: { first_name: string | null; last_name: string | null; tint: number } | null;
 };
+
+const threadClosed = (g: { starts_at: string; minutes: number }) =>
+  Date.now() > new Date(g.starts_at).getTime() + g.minutes * 60_000 + 24 * 3_600_000;
 
 export default function Thread() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,6 +44,10 @@ export default function Thread() {
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  // A day after the game ends the database refuses new messages (as on the
+  // website), so the box goes when writing would fail.
+  const game = useGame(id).data;
+  const closed = !!game && threadClosed(game);
 
   const messages = useQuery({
     queryKey: ["thread", id],
@@ -56,7 +56,7 @@ export default function Thread() {
     queryFn: async (): Promise<Message[]> => {
       const { data, error } = await supabase
         .from("messages")
-        .select("id, body, is_system, created_at, removed_at, sender_id, sender:profiles ( first_name, last_name )")
+        .select("id, body, is_system, created_at, removed_at, sender_id, sender:profiles ( first_name, last_name, tint )")
         .eq("game_id", id)
         .order("created_at", { ascending: true })
         .limit(300);
@@ -128,19 +128,24 @@ export default function Thread() {
               <Text style={[text.body, styles.empty]}>
                 {messages.isError
                   ? messages.error.message
-                  : "Nothing yet. Say which entrance, who brings the balls, or just hello."}
+                  : "Nothing here yet. Whoever says hello first makes it much easier for everybody else."}
               </Text>
             )
           }
         />
         <View style={styles.composer}>
           <FormError message={error} />
+          {closed ? (
+            <Text style={[text.small, styles.closed]}>
+              This thread closed a day after the game. It stays readable, and it cannot be added to.
+            </Text>
+          ) : (
           <View style={styles.row}>
             <TextInput
-              accessibilityLabel="Message"
+              accessibilityLabel="Message the game"
               value={body}
               onChangeText={setBody}
-              placeholder="Write a message"
+              placeholder="Message the game…"
               placeholderTextColor={colors.inkFaint}
               multiline
               maxLength={1000}
@@ -156,6 +161,7 @@ export default function Thread() {
               <Text style={styles.sendText}>Send</Text>
             </Pressable>
           </View>
+          )}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -169,7 +175,12 @@ function Bubble({ message, mine }: { message: Message; mine: boolean }) {
   }
   return (
     <View style={[styles.bubbleWrap, mine && { alignItems: "flex-end" }]}>
-      {!mine ? <Text style={styles.name}>{message.sender ? playerName(message.sender) : "A player"}</Text> : null}
+      {!mine ? (
+        <View style={styles.from}>
+          {message.sender ? <Avatar person={message.sender} size={26} /> : null}
+          <Text style={styles.name}>{message.sender ? playerName(message.sender) : "A player"}</Text>
+        </View>
+      ) : null}
       <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
         <Text style={[styles.body, message.removed_at ? styles.removed : null]}>
           {message.removed_at ? "Removed by a moderator." : message.body}
@@ -186,6 +197,7 @@ const styles = StyleSheet.create({
   empty: { textAlign: "center", marginTop: 40, paddingHorizontal: 24 },
   system: { textAlign: "center", fontSize: 13, color: colors.inkFaint, marginVertical: 4 },
   bubbleWrap: { alignItems: "flex-start", gap: 3 },
+  from: { flexDirection: "row", alignItems: "center", gap: 6 },
   name: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginLeft: 4 },
   bubble: { maxWidth: "82%", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
   mine: { backgroundColor: colors.court },
@@ -194,6 +206,7 @@ const styles = StyleSheet.create({
   removed: { fontStyle: "italic", color: colors.inkFaint },
   when: { fontSize: 11, color: colors.inkFaint, marginHorizontal: 4 },
   composer: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#dfe6e1", backgroundColor: colors.paper },
+  closed: { textAlign: "center", paddingVertical: 8 },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   input: {
     flex: 1,

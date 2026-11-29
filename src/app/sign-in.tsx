@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
 import { Button, Field, FormError, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
@@ -41,15 +42,16 @@ export default function SignIn() {
         <Text style={styles.brand}>Deuce</Text>
         <Text style={styles.tagline}>Tennis and padel at Bocconi.</Text>
       </View>
-      <Text style={styles.title}>Sign in with your Bocconi email</Text>
+      <Text style={styles.title}>Log in with your Bocconi email</Text>
       <Text style={[text.body, { marginBottom: 20 }]}>
-        We email you a code. No password, ever: your Bocconi mailbox is what proves you belong here.
+        We will send you a code by email. There is no password on Deuce. Controlling your Bocconi mailbox is how we know
+        it is you.
       </Text>
       <Field
-        label="Bocconi email"
+        label="Email address"
         value={email}
         onChangeText={setEmail}
-        placeholder="name.surname@studbocconi.it"
+        placeholder="name@studbocconi.it"
         autoCapitalize="none"
         autoComplete="email"
         autoCorrect={false}
@@ -59,6 +61,10 @@ export default function SignIn() {
         onSubmitEditing={send}
       />
       <FormError message={error} />
+      <Text style={text.small}>
+        Your address is never shown to another player and never sold. It is how Deuce knows you are at Bocconi, and how
+        it reaches you about your own games.
+      </Text>
     </Screen>
   );
 }
@@ -73,7 +79,7 @@ const styles = StyleSheet.create({
     marginBottom: 32,
     gap: 6,
   },
-  brand: { fontSize: 44, fontWeight: "800", letterSpacing: -1, color: colors.court },
+  brand: { fontFamily: "display", fontSize: 44, fontWeight: "800", letterSpacing: -1, color: colors.court },
   tagline: { fontSize: 17, color: colors.onBandSoft },
-  title: { fontSize: 24, fontWeight: "700", letterSpacing: -0.4, color: colors.ink, marginBottom: 8 },
+  title: { fontFamily: "display", fontSize: 24, fontWeight: "700", letterSpacing: -0.4, color: colors.ink, marginBottom: 8 },
 });

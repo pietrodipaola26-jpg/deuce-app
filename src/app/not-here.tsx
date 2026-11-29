@@ -11,22 +11,27 @@ import { useSession } from "@/lib/session";
  * explains in full.
  */
 export default function NotHere() {
-  const { stage, signOut } = useSession();
+  const { stage, profile, signOut } = useSession();
   const organiser = stage === "organiser";
+  const suspended = !!profile?.suspended_at && !profile.banned_at && !profile.closed_at;
 
   return (
     <Screen bare>
       <View style={{ marginTop: 80 }}>
         <Heading
-          title={organiser ? "Organisers use the website" : "This account is closed"}
+          title={
+            organiser ? "Organisers use the website" : suspended ? "This account is suspended." : "This account has been closed."
+          }
           lead={
             organiser
               ? "The app is for players for now. Your events, games and members are all on deucematch.uk."
-              : "It can no longer join or post games. The website explains why and what you can do."
+              : suspended
+                ? "A student moderator suspended this account. You cannot join or post games, and your upcoming games were cancelled or left. A suspension can be lifted by the moderator, and you are told when it is."
+                : "You cannot join or post games. The website explains why and what you can do."
           }
         />
         <Button label="Open deucematch.uk" onPress={() => Linking.openURL(env.EXPO_PUBLIC_API_URL)} />
-        <Button variant="quiet" label="Sign out" onPress={signOut} />
+        <Button variant="quiet" label="Log out" onPress={signOut} />
       </View>
     </Screen>
   );

@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, Stack, useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Link, router, Stack, useLocalSearchParams } from "expo-router";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { text } from "@/components/ui";
+import { Avatar } from "@/components/avatar";
+import { ShieldIcon, StarIcon } from "@/components/icons";
+import { Text } from "@/components/text";
+import { Button, text } from "@/components/ui";
 import { LEVELS } from "@/constants/levels";
 import { colors } from "@/constants/theme";
 import { playerName } from "@/lib/format";
@@ -28,7 +31,7 @@ export default function Player() {
       const [{ data: profile }, { data: stats }] = await Promise.all([
         supabase
           .from("profiles")
-          .select("id, first_name, last_name, tennis_level, padel_level, languages, programme, study_year, bio")
+          .select("id, first_name, last_name, tint, tennis_level, padel_level, languages, programme, study_year, bio")
           .eq("id", id)
           .maybeSingle(),
         supabase.from("player_stats").select("*").eq("player_id", id).maybeSingle(),
@@ -55,8 +58,9 @@ export default function Player() {
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: "" }} />
-      <View style={styles.avatar}>
-        <Text style={styles.avatarText}>{(p.first_name?.[0] ?? "") + (p.last_name?.[0] ?? "")}</Text>
+      <Text style={styles.eyebrow}>{isMe ? "This is you" : "Player"}</Text>
+      <View style={{ alignSelf: "center" }}>
+        <Avatar person={p} size={72} />
       </View>
       <Text style={styles.name}>{playerName(p)}</Text>
       {p.programme || p.study_year ? (
@@ -64,14 +68,15 @@ export default function Player() {
       ) : null}
 
       <View style={styles.tiles}>
-        <Tile value={rated ? `★ ${Number(s?.rating).toFixed(1)}` : "New"} label={rated ? `Rating · ${s?.rating_count} rated` : "Not rated yet"} />
+        <Tile value={rated ? Number(s?.rating).toFixed(1) : "New"} star={rated} label={rated ? `Rating · ${s?.rating_count} ${s?.rating_count === 1 ? "game" : "games"} rated` : "Not rated yet"} />
         <Tile value={String(s?.games_played ?? 0)} label="Games played" />
+        <Tile value={String(s?.games_hosted ?? 0)} label={s?.games_hosted === 1 ? "Game hosted" : "Games hosted"} />
         {!restricted ? (
           <>
             <Tile value={s?.reliability == null ? "New" : `${s.reliability}%`} label={s?.reliability == null ? "No games yet" : "Turned up"} />
-            <Tile value={String(s?.no_shows ?? 0)} label="Missed games" />
+            <Tile value={String(s?.no_shows ?? 0)} label={s?.no_shows === 1 ? "Missed game" : "Missed games"} />
             <Tile value={String(s?.late_withdrawals ?? 0)} label="Left late" />
-            <Tile value={String(s?.reports ?? 0)} label="Reports" />
+            <Tile value={String(s?.reports ?? 0)} label={s?.reports === 1 ? "Report" : "Reports"} />
           </>
         ) : null}
       </View>
@@ -84,6 +89,28 @@ export default function Player() {
 
       {p.bio ? <Text style={[text.body, { marginTop: 20 }]}>{p.bio}</Text> : null}
 
+      <View style={styles.meaning}>
+        <View style={styles.meaningHead}>
+          <ShieldIcon size={16} color={colors.courtText} />
+          <Text style={styles.meaningTitle}>What this record means</Text>
+        </View>
+        <Text style={styles.meaningText}>
+          The rating is the average of what the people in {isMe ? "your" : "their"} games gave afterwards. Individual
+          ratings are never shown to anybody, not even to {isMe ? "you" : "them"}.
+        </Text>
+        <Text style={styles.meaningText}>
+          Games played counts games that were full at the start and that the players said happened. Games hosted counts the
+          ones {isMe ? "you" : "they"} hosted.
+        </Text>
+        <Text style={styles.meaningText}>
+          {isMe
+            ? "Other members see only those three numbers. The rest of your record, turning up, missed games, leaving late and reports, is for you and the moderator."
+            : "The rest of a record, turning up, missed games, leaving late and reports, is seen only by the player and the moderator."}
+        </Text>
+      </View>
+
+      {isMe ? <Button variant="quiet" label="Edit your profile" onPress={() => router.push("/profile")} /> : null}
+
       {!isMe ? (
         <Link href={{ pathname: "/report", params: { subjectId: p.id, gameId: gameId ?? "", name: playerName(p) } }} asChild>
           <Pressable accessibilityRole="button" style={{ marginTop: 32 }}>
@@ -95,10 +122,13 @@ export default function Player() {
   );
 }
 
-function Tile({ value, label }: { value: string; label: string }) {
+function Tile({ value, label, star }: { value: string; label: string; star?: boolean }) {
   return (
     <View style={styles.tile}>
-      <Text style={styles.tileValue}>{value}</Text>
+      <View style={styles.tileRow}>
+        {star ? <StarIcon size={18} color="#d18a00" /> : null}
+        <Text style={styles.tileValue}>{value}</Text>
+      </View>
       <Text style={styles.tileLabel}>{label}</Text>
     </View>
   );
@@ -114,14 +144,18 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  eyebrow: { textAlign: "center", marginBottom: 12, fontSize: 13, fontWeight: "700", letterSpacing: 0.5, color: colors.inkFaint, textTransform: "uppercase" },
+  meaning: { marginTop: 20, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: "#e3e9e4", padding: 16, gap: 8 },
+  meaningHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  meaningTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
+  meaningText: { fontSize: 13, lineHeight: 19, color: colors.inkSoft },
   page: { flex: 1, backgroundColor: colors.paper },
   content: { padding: 20, paddingBottom: 48, alignItems: "stretch" },
-  avatar: { alignSelf: "center", width: 72, height: 72, borderRadius: 36, backgroundColor: colors.band, alignItems: "center", justifyContent: "center" },
-  avatarText: { color: colors.court, fontWeight: "800", fontSize: 26 },
-  name: { marginTop: 12, textAlign: "center", fontSize: 26, fontWeight: "700", color: colors.ink },
+  name: { marginTop: 12, textAlign: "center", fontFamily: "display", fontSize: 26, fontWeight: "700", color: colors.ink },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 24 },
   tile: { flexGrow: 1, flexBasis: "30%", backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: "#e3e9e4", padding: 12 },
-  tileValue: { fontSize: 20, fontWeight: "800", color: colors.ink },
+  tileRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  tileValue: { fontFamily: "display", fontSize: 20, fontWeight: "800", color: colors.ink },
   tileLabel: { fontSize: 12, color: colors.inkFaint, marginTop: 2 },
   facts: { marginTop: 20, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: "#e3e9e4", paddingHorizontal: 16 },
   fact: { flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#dfe6e1" },
