@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text } from "react-native";
 
+
+import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
 import { Button, Field, FormError, Heading, text } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -51,8 +52,11 @@ export default function Feedback() {
     >
       <Heading title="Tell us what is working and what is not" />
       <Text style={[text.small, { marginBottom: 16 }]}>
-        It goes to the moderator with the screen you sent it from. To report a person, use the report option on
-        their profile instead.
+        It goes to the moderator with the page you are on. To report a person, use{" "}
+        <Text style={text.link} accessibilityRole="link" onPress={() => router.replace("/reports")}>
+          the report page
+        </Text>
+        .
       </Text>
       <FormError message={error} />
       <Field

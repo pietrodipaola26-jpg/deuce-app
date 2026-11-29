@@ -1,7 +1,9 @@
 import { Link } from "expo-router";
 import { useMemo, useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
+import { PadelIcon, TennisIcon } from "@/components/icons";
+import { Text } from "@/components/text";
 import { GameCard } from "@/components/game-card";
 import { Button, Chip, text } from "@/components/ui";
 import { LEVELS } from "@/constants/levels";
@@ -86,8 +88,8 @@ export default function Feed() {
           <View style={styles.filters}>
             <Row label="Sport">
               <Chip label="Both" selected={!choice.sport} onPress={() => set({ sport: undefined })} />
-              <Chip label="Tennis" selected={choice.sport === "tennis"} onPress={() => set({ sport: "tennis" })} />
-              <Chip label="Padel" selected={choice.sport === "padel"} onPress={() => set({ sport: "padel" })} />
+              <Chip label="Tennis" icon={(color) => <TennisIcon size={14} color={color} />} selected={choice.sport === "tennis"} onPress={() => set({ sport: "tennis" })} />
+              <Chip label="Padel" icon={(color) => <PadelIcon size={14} color={color} />} selected={choice.sport === "padel"} onPress={() => set({ sport: "padel" })} />
             </Row>
             <Row label="Level">
               <Chip
@@ -212,5 +214,5 @@ const styles = StyleSheet.create({
   clear: { fontSize: 15, fontWeight: "500", color: colors.courtText },
   empty: { textAlign: "center", marginTop: 40 },
   emptyBox: { alignItems: "center", gap: 8, marginTop: 48, paddingHorizontal: 24 },
-  emptyTitle: { fontSize: 20, fontWeight: "700", color: colors.ink },
+  emptyTitle: { fontFamily: "display", fontSize: 20, fontWeight: "700", color: colors.ink },
 });

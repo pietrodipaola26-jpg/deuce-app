@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Modal, StyleSheet, Text, View } from "react-native";
+import { Modal, StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
 import { Button, Chip, Field, FormError, Heading, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
@@ -99,7 +100,7 @@ export function AddClub({ sport, onClose, onAdded }: Props) {
           <Text style={styles.title}>Surface</Text>
           <View style={styles.chips}>
             {SURFACES[sport].map((s) => (
-              <Chip key={s} label={surfaceName[s] ?? s} selected={surface === s} onPress={() => setSurface(s)} />
+              <Chip key={s} label={s === "padel" ? "Turf (padel)" : (surfaceName[s] ?? s)} selected={surface === s} onPress={() => setSurface(s)} />
             ))}
           </View>
           <FormError message={errors.surface} />

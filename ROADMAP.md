@@ -162,7 +162,7 @@ Two sessions must never write the same number. Use the one given in the task.
 - **Do:** people you have played with (`listPeopleIHavePlayedWith`), each
   reportable; the reports you filed and their outcome (`listMyReports`).
 
-### H4. Look and feel — **Sonnet** — status: in progress (H1 Home screen)
+### H4. Look and feel — **Sonnet** — status: done ([app #12](https://github.com/pietrodipaola26-jpg/deuce-app/pull/12))
 - **Branch:** `app/design`. **Needs:** best after H1.
 - **Do:** the website's fonts (Archivo for headings and numbers, Figtree for
   text, `expo-font`), its icons (`src/components/brand/icons.tsx`, as SVG),

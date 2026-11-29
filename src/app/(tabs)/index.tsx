@@ -1,17 +1,11 @@
 import { Link, router } from "expo-router";
 import { useCallback, type ReactNode } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
+import { Avatar } from "@/components/avatar";
+import { Text } from "@/components/text";
 import { GameCard, type Badge } from "@/components/game-card";
+import { ArrowRightIcon } from "@/components/icons";
 import { Button, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
 import { useAlerts } from "@/lib/alerts";
@@ -54,22 +48,12 @@ export default function Home() {
   );
 
   function badgeFor(g: Game): Badge | undefined {
-    switch (gameState(g)) {
-      case "answering":
-        return { label: "Pending playing confirmation", tone: "danger" };
-      case "played":
-        return (games.data?.rated.get(g.id) ?? 0) < g.players.length - 1
-          ? { label: "Pending rating", tone: "warn" }
-          : { label: "Played", tone: "plain" };
-      case "unfilled":
-        return { label: "Did not fill", tone: "plain" };
-      case "not_played":
-        return { label: "Did not happen", tone: "plain" };
-      case "unconfirmed":
-        return { label: "Not confirmed", tone: "plain" };
-      default:
-        return undefined;
+    const state = gameState(g);
+    if (state === "answering") return { label: "Pending playing confirmation", tone: "danger" };
+    if (state === "played" && (games.data?.rated.get(g.id) ?? 0) < g.players.length - 1) {
+      return { label: "Pending rating", tone: "warn" };
     }
+    return undefined;
   }
 
   return (
@@ -137,11 +121,7 @@ export default function Home() {
         ) : (
           organisations.data.slice(0, ORGANISATIONS).map((o, i) => (
             <View key={o.id} style={[styles.item, styles.organisation, i > 0 && styles.rule]}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText} numberOfLines={1} adjustsFontSizeToFit>
-                  {o.acronym}
-                </Text>
-              </View>
+              <Avatar person={{ first_name: o.name, last_name: null, tint: o.tint, label: o.acronym }} size={38} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.organisationName} numberOfLines={1}>
                   {o.name}
@@ -171,7 +151,10 @@ function RowHeading({ title }: { title: string }) {
       </Text>
       <Link href="/my-games" asChild>
         <Pressable accessibilityRole="link" accessibilityLabel={`${title}: see all in My games`} hitSlop={12}>
-          <Text style={styles.more}>My games →</Text>
+          <View style={styles.moreRow}>
+            <Text style={styles.more}>My games</Text>
+            <ArrowRightIcon size={16} color={colors.courtText} />
+          </View>
         </Pressable>
       </Link>
     </View>
@@ -222,10 +205,11 @@ function Waiting({ error }: { error: Error | null }) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   content: { padding: 16, paddingBottom: 40 },
-  hello: { fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink, marginBottom: 16 },
+  hello: { fontFamily: "display", fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink, marginBottom: 16 },
   section: { marginTop: 28 },
   rowHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   eyebrow: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5, color: colors.inkFaint, textTransform: "uppercase" },
+  moreRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   more: { fontSize: 15, fontWeight: "500", color: colors.courtText },
   row: { marginTop: 12, marginHorizontal: -16 },
   rowContent: { paddingHorizontal: 16, gap: 12 },
@@ -236,8 +220,6 @@ const styles = StyleSheet.create({
   alert: { fontSize: 15, lineHeight: 21, color: colors.inkSoft },
   unread: { color: colors.ink, fontWeight: "600" },
   organisation: { flexDirection: "row", alignItems: "center", gap: 12 },
-  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.courtWash, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
-  avatarText: { fontSize: 12, fontWeight: "700", color: colors.courtText },
   organisationName: { fontSize: 15, fontWeight: "600", color: colors.ink },
   status: { fontSize: 12, fontWeight: "700", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, overflow: "hidden" },
   statusMember: { color: colors.ink, backgroundColor: colors.court },

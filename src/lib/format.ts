@@ -20,6 +20,12 @@ const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric
 /** "4 Dec" */
 export const formatDayMonth = (iso: string) => dayMonth.format(new Date(iso));
 
+/** "Today", "Tomorrow", or the weekday, with the date: "Thu 4 Dec". */
+export function formatCardDay(iso: string): string {
+  const day = formatDay(iso);
+  return day === "Today" || day === "Tomorrow" ? `${day} ${formatDayMonth(iso)}` : day;
+}
+
 /** "18:30" */
 export const formatTime = (iso: string) => time.format(new Date(iso));
 
@@ -72,9 +78,9 @@ export function startsWithin(iso: string, hours: number): boolean {
 
 export const surfaceName: Record<string, string> = {
   clay: "Clay",
-  hard: "Hard court",
+  hard: "Hard",
   grass: "Grass",
-  padel: "Padel turf",
+  padel: "Turf",
 };
 
 /**

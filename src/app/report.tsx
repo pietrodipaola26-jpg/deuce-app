@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
+import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
 import { Button, Chip, Field, FormError, Heading, text } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -53,7 +54,14 @@ export default function Report() {
   }
 
   return (
-    <Screen footer={<Button label="Send the report" onPress={send} pending={pending} />}>
+    <Screen
+      footer={
+        <>
+          <Button label="Send the report" onPress={send} pending={pending} />
+          <Button variant="quiet" label="Never mind" onPress={() => router.back()} disabled={pending} />
+        </>
+      }
+    >
       <Heading title={`Report ${name || "this player"}`} lead={`This goes to a student moderator. It is confidential. ${(name || "They").split(" ")[0]} is not told who reported them. It only shows on their profile if a moderator agrees with it.`} />
       <Text style={[text.strong, { marginBottom: 10 }]}>What happened?</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
@@ -62,7 +70,7 @@ export default function Report() {
         ))}
       </View>
       <Field
-        label="Anything the moderator should know"
+        label="Anything a moderator should know"
         optional
         value={detail}
         onChangeText={setDetail}
@@ -70,6 +78,9 @@ export default function Report() {
         maxLength={1000}
         style={{ minHeight: 110, paddingTop: 14, textAlignVertical: "top" }}
       />
+      <Text style={text.small}>
+        If you are in danger, contact the police on 112 first. Deuce is not an emergency service.
+      </Text>
       <FormError message={error} />
     </Screen>
   );

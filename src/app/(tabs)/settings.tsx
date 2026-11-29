@@ -3,8 +3,9 @@ import { Link, router } from "expo-router";
 import * as Sharing from "expo-sharing";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { FormError, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
 import { api, ApiError } from "@/lib/api";
@@ -55,7 +56,7 @@ export default function Settings() {
       [
         { text: "Keep my account", style: "cancel" },
         {
-          text: "Delete for good",
+          text: "Delete my account for good",
           style: "destructive",
           onPress: async (typed?: string) => {
             if (typed?.trim() !== "DELETE") {
@@ -82,7 +83,7 @@ export default function Settings() {
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <Group title="You">
-        <Row label="Edit my profile" onPress={() => router.push("/profile")} />
+        <Row label="Edit your profile" onPress={() => router.push("/profile")} />
         {profile ? (
           <Link href={{ pathname: "/players/[id]", params: { id: profile.id } }} asChild>
             <Row label="My record, as others see it" />
@@ -113,7 +114,7 @@ export default function Settings() {
       <FormError message={error} />
 
       <Group>
-        <Row label="Sign out" onPress={signOut} />
+        <Row label="Log out" onPress={signOut} />
         <Row label={busy === "delete" ? "Deleting…" : "Delete my account"} danger onPress={confirmDelete} />
       </Group>
     </ScrollView>

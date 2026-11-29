@@ -1,9 +1,10 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { Text } from "@/components/text";
 import { AddClub } from "@/components/add-club";
 import { Screen } from "@/components/screen";
 import { Chip, Field, FormError, Button, text } from "@/components/ui";
@@ -179,7 +180,7 @@ function GameForm({ initial }: { initial?: Game }) {
 
   return (
     <Screen footer={<Button label={initial ? "Save the changes" : "Post this game"} onPress={post} pending={pending} />}>
-      <Section title="Sport">
+      <Section title="What are you playing?">
         <View style={styles.chips}>
           {/* The sport cannot change once posted: update_game() keeps it. */}
           {!initial || sport === "padel" ? <Chip label="Padel" selected={sport === "padel"} onPress={() => !initial && chooseSport("padel")} /> : null}
@@ -187,15 +188,16 @@ function GameForm({ initial }: { initial?: Game }) {
         </View>
       </Section>
 
-      <Section title="Club" error={errors.venueId}>
+      <Section title="Which club?" hint="Clubs with a court for this sport, nearest to campus first." error={errors.venueId}>
         <View style={styles.chips}>
           {clubs.map((v) => (
             <Chip key={v.id} label={v.name} selected={venueId === v.id} onPress={() => chooseClub(v.id)} />
           ))}
         </View>
         {club?.travel ? <Text style={[text.small, { marginTop: 8 }]}>{club.travel}</Text> : null}
+        {surfaces.length > 1 ? <Text style={[styles.sectionTitle, { marginTop: 16 }]}>Which surface did you book?</Text> : null}
         {surfaces.length > 1 ? (
-          <View style={[styles.chips, { marginTop: 12 }]}>
+          <View style={styles.chips}>
             {surfaces.map((s) => (
               <Chip key={s} label={surfaceName[s] ?? s} selected={surface === s} onPress={() => setSurface(s)} />
             ))}
@@ -212,7 +214,7 @@ function GameForm({ initial }: { initial?: Game }) {
         {addingClub ? <AddClub sport={sport} onClose={() => setAddingClub(false)} onAdded={clubAdded} /> : null}
       </Section>
 
-      <Section title="When" error={errors.startsAt}>
+      <Section title="When?" hint="Milan time." error={errors.startsAt}>
         <Text style={styles.when}>
           {formatDay(startsAt.toISOString())} at {formatTime(startsAt.toISOString())}
         </Text>
@@ -225,14 +227,15 @@ function GameForm({ initial }: { initial?: Game }) {
           accentColor={colors.courtText}
           onValueChange={(_e, d) => setStartsAt(d)}
         />
-        <View style={[styles.chips, { marginTop: 8 }]}>
+        <Text style={[styles.sectionTitle, { marginTop: 16 }]}>How long?</Text>
+        <View style={styles.chips}>
           {LENGTHS.map((m) => (
             <Chip key={m} label={`${m} min`} selected={minutes === m} onPress={() => setMinutes(m)} />
           ))}
         </View>
       </Section>
 
-      <Section title="Level" hint="Tap the lowest level, then the highest.">
+      <Section title="Who is this game for?" hint="Deuce will not let anybody outside this range join, so a wide range fills faster and a narrow one plays better. Tap the lowest level, then the highest.">
         <View style={styles.chips}>
           {LEVELS.map((l) => (
             <Chip
@@ -246,7 +249,7 @@ function GameForm({ initial }: { initial?: Game }) {
       </Section>
 
       {sport === "tennis" ? (
-        <Section title="Players">
+        <Section title="How many players in total?" hint="Two for singles, four for doubles. Including you.">
           <View style={styles.chips}>
             <Chip label="Singles, 2" selected={spots === 2} onPress={() => setSpots(2)} />
             <Chip label="Doubles, 4" selected={spots === 4} onPress={() => setSpots(4)} />
@@ -255,7 +258,8 @@ function GameForm({ initial }: { initial?: Game }) {
       ) : null}
 
       <Field
-        label="What each player pays, in euros"
+        label="What does each player pay?"
+        hint="In euros, paid at the club. Nothing is paid through Deuce and Deuce takes no cut."
         value={price}
         onChangeText={(v) => (setPrice(v), setErrors((e) => ({ ...e, priceEuros: "" })))}
         placeholder="10"
@@ -265,12 +269,12 @@ function GameForm({ initial }: { initial?: Game }) {
 
       <Section title="Is the court booked?" error={errors.courtBooked} hint="Players may be less likely to join if the court is not booked yet.">
         <View style={styles.chips}>
-          <Chip label="Yes, booked" selected={booked === true} onPress={() => (setBooked(true), setErrors((e) => ({ ...e, courtBooked: "" })))} />
-          <Chip label="Once it fills" selected={booked === false} onPress={() => (setBooked(false), setErrors((e) => ({ ...e, courtBooked: "" })))} />
+          <Chip label="Yes, it's booked" selected={booked === true} onPress={() => (setBooked(true), setErrors((e) => ({ ...e, courtBooked: "" })))} />
+          <Chip label="Not yet" selected={booked === false} onPress={() => (setBooked(false), setErrors((e) => ({ ...e, courtBooked: "" })))} />
         </View>
       </Section>
 
-      <Section title="You bring">
+      <Section title="What are you bringing?">
         <View style={styles.chips}>
           {PROVIDES.map((p) => (
             <Chip
@@ -283,18 +287,32 @@ function GameForm({ initial }: { initial?: Game }) {
         </View>
       </Section>
 
-      <Field label="Title" optional value={title} onChangeText={setTitle} placeholder="Thursday padel" maxLength={60} error={errors.title} />
       <Field
-        label="A note for players"
+        label="Title"
+        optional
+        hint="Shown at the top of the game, and on the link when you share it, even to people without an account. Leave it empty and the game is called by its time and club."
+        value={title}
+        onChangeText={setTitle}
+        placeholder="Relaxed doubles after class"
+        maxLength={60}
+        error={errors.title}
+      />
+      <Field
+        label="Anything the others should know"
         optional
         value={note}
         onChangeText={setNote}
-        placeholder="Meet at the desk ten minutes before."
+        placeholder="Tell players what they need to know before joining: how you'll split the payment, when you'll book the court if it isn't booked yet, the feel of the game and where to meet."
         multiline
         maxLength={400}
         style={{ minHeight: 88, paddingTop: 14, textAlignVertical: "top" }}
         error={errors.note}
       />
+      <Text style={[text.small, { marginBottom: 12 }]}>
+        {initial
+          ? "Everybody in the game and on its waiting list is told what changed. Change things as early as you can: anybody who leaves less than three hours before the start has it on their record."
+          : "You are in it automatically, and you are responsible for the court booking. You can cancel it, and everybody gets told."}
+      </Text>
       <FormError message={formError} />
     </Screen>
   );

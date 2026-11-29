@@ -1,7 +1,8 @@
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
 import { Button, Check, Chip, Field, FormError, Heading, text } from "@/components/ui";
 import { LEVELS, SPORTS, type SportId } from "@/constants/levels";
@@ -111,7 +112,7 @@ export default function Onboarding() {
           {step < 3 ? (
             <Button label="Continue" onPress={next} />
           ) : (
-            <Button label="Create my profile" onPress={finish} pending={pending} />
+            <Button label="Start playing" onPress={finish} pending={pending} />
           )}
           <Button
             variant="quiet"
@@ -127,7 +128,7 @@ export default function Onboarding() {
         <>
           <Heading
             title="What should other players call you?"
-            lead="Your name is what people see before they join your game."
+            lead="Your name is shown to other members only. Nobody outside Deuce sees it, and there are no photographs."
           />
           <Field
             label="First name"
@@ -154,8 +155,8 @@ export default function Onboarding() {
       {step === 2 ? (
         <>
           <Heading
-            title="Tell us about your game"
-            lead="All of this is changeable later, and none of it locks you out of anything."
+            title="What do you play, and how well?"
+            lead="Set a level for each sport you play. They are separate on purpose: almost nobody is the same standard at both, and this is what decides which games you can join. Be honest rather than modest. It is what stops you being matched into a game you will not enjoy."
           />
           {SPORTS.map((sport) => {
             const chosen = levels[sport.id];
@@ -165,7 +166,7 @@ export default function Onboarding() {
                 <Text style={styles.sportName}>{sport.label}</Text>
                 <View style={styles.chips}>
                   <Chip
-                    label="I don't play"
+                    label="You do not play this"
                     selected={chosen === null}
                     onPress={() => setLevels((l) => ({ ...l, [sport.id]: null }))}
                   />
@@ -184,7 +185,8 @@ export default function Onboarding() {
           })}
           {errors.levels ? <FormError message={errors.levels} /> : null}
 
-          <Text style={styles.sportName}>Languages you play in</Text>
+          <Text style={styles.sportName}>Which languages are you happy playing in?</Text>
+          <Text style={[text.small, { marginBottom: 10 }]}>This is the first thing an exchange student looks for.</Text>
           <View style={[styles.chips, { marginBottom: 8 }]}>
             {COMMON_LANGUAGES.map((l) => (
               <Chip key={l} label={l} selected={languages.includes(l)} onPress={() => toggleLanguage(l)} />
@@ -238,8 +240,9 @@ export default function Onboarding() {
               I agree to play by the{" "}
               <Text style={text.link} onPress={() => openLegal("community")}>
                 community rules
-              </Text>{" "}
-              and the{" "}
+              </Text>
+              : turn up when I say I will, treat other players decently, and accept that missed games and reports go on my
+              record. I also accept the{" "}
               <Text style={text.link} onPress={() => openLegal("terms")}>
                 terms
               </Text>

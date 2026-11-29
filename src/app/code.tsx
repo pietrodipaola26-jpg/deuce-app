@@ -1,7 +1,8 @@
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Text } from "react-native";
 
+
+import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
 import { Button, Field, FormError, Heading, text } from "@/components/ui";
 import { ApiError, requestCode, verifyCode } from "@/lib/api";
@@ -63,7 +64,7 @@ export default function Code() {
       bare
       footer={
         <>
-          <Button label="Sign in" onPress={verify} pending={pending} disabled={code.trim().length < 6} />
+          <Button label="Continue" onPress={verify} pending={pending} disabled={code.trim().length < 6} />
           <Button
             variant="quiet"
             label={wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}
@@ -74,9 +75,13 @@ export default function Code() {
         </>
       }
     >
-      <Heading title="Check your email" lead={`We sent a code to ${email}. It can take a minute to arrive.`} />
+      <Heading
+        title="Check your Bocconi inbox"
+        lead={`We sent a code to ${email}. It can take up to a minute. Type it below and you are in. There is no password to set.`}
+      />
       <Field
-        label="Code"
+        label="Your code"
+        hint="It is in the subject of the email, so the notification shows it."
         value={code}
         onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 10))}
         placeholder="123456"
@@ -88,6 +93,11 @@ export default function Code() {
       />
       <FormError message={error} />
       {notice ? <Text style={text.small}>{notice}</Text> : null}
+      <Text style={text.small}>
+        Not there? Look in <Text style={text.strong}>Junk</Text>, or the <Text style={text.strong}>Other</Text> tab. Bocconi
+        mail runs on Outlook, which sometimes files new senders there. The old code stops working as soon as a new one is
+        sent.
+      </Text>
     </Screen>
   );
 }

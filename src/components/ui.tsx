@@ -1,14 +1,7 @@
 import type { ReactNode } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-} from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View, type TextInputProps } from "react-native";
 
+import { Text, TextInput } from "@/components/text";
 import { colors } from "@/constants/theme";
 
 /** The screen's big question, and the line under it. */
@@ -94,7 +87,17 @@ export function FormError({ message }: { message?: string | null }) {
 }
 
 /** A choice that is on or off: a level, a language. */
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+export function Chip({
+  label,
+  selected,
+  onPress,
+  icon,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  icon?: (color: string) => ReactNode;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -102,6 +105,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       onPress={onPress}
       style={[styles.chip, selected && styles.chipOn]}
     >
+      {icon?.(selected ? colors.onBand : colors.ink)}
       <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
     </Pressable>
   );
@@ -131,7 +135,7 @@ export const text = StyleSheet.create({
 
 const styles = StyleSheet.create({
   heading: { gap: 8, marginBottom: 24 },
-  title: { fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink },
+  title: { fontFamily: "display", fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink },
   lead: { fontSize: 16, lineHeight: 23, color: colors.inkSoft },
   button: { minHeight: 52, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
   primary: { backgroundColor: colors.court },
@@ -157,6 +161,9 @@ const styles = StyleSheet.create({
   error: { fontSize: 13, lineHeight: 18, color: "#b42318" },
   formError: { fontSize: 15, lineHeight: 21, color: "#b42318", marginBottom: 12 },
   chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.edge,

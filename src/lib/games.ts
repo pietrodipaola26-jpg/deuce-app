@@ -16,9 +16,9 @@ const GAME_SELECT = `
   id, host_id, sport, surface, indoor, starts_at, minutes,
   level_min, level_max, spots, taken, waiting, price_cents, court_booked, title, note, provides,
   status, cancelled_at, cancelled_reason, filled_at, completed_at, not_played_at,
-  venue:venues!inner ( id, name, area, address, travel, phone, booking_url, contact_source ),
+  venue:venues!inner ( id, name, area, address, travel, phone, booking_url, contact_source, is_active, is_verified ),
   players:game_players ( player_id, is_host, attendance,
-    profile:profiles!inner ( id, first_name, last_name, tennis_level, padel_level ) )
+    profile:profiles!inner ( id, first_name, last_name, tint, tennis_level, padel_level ) )
 ` as const;
 
 const gameQuery = () => supabase.from("games").select(GAME_SELECT);
@@ -147,30 +147,33 @@ export function useSeatAction(id: string) {
   });
 }
 
-/**
- * The member's own games: the coming ones soonest first, then the last month,
- * newest first. The website's listMyGames, simplified for a phone.
- */
-export function useMyGames(userId: string | undefined) {
-  return useQuery({
-    queryKey: ["mine", userId],
-    enabled: !!userId,
-    queryFn: async () => {
-      const { data: seats, error } = await supabase.from("game_players").select("game_id").eq("player_id", userId!);
-      if (error) throw new Error("We could not load your games.");
-      const ids = (seats ?? []).map((s) => s.game_id);
-      if (ids.length === 0) return { coming: [] as Game[], past: [] as Game[] };
+/** The games the member is in: the website's listMyGames. */
+async function listMyGames(userId: string, failed: Error): Promise<Game[]> {
+  const { data: seats, error } = await supabase.from("game_players").select("game_id").eq("player_id", userId);
+  if (error) throw failed;
+  const ids = (seats ?? []).map((s) => s.game_id);
+  if (ids.length === 0) return [];
 
-      const now = new Date().toISOString();
-      const monthAgo = new Date(Date.now() - 30 * 86_400_000).toISOString();
-      const [coming, past] = await Promise.all([
-        gameQuery().in("id", ids).gte("starts_at", now).order("starts_at", { ascending: true }),
-        gameQuery().in("id", ids).lt("starts_at", now).gte("starts_at", monthAgo).order("starts_at", { ascending: false }),
-      ]);
-      if (coming.error || past.error) throw new Error("We could not load your games.");
-      return { coming: coming.data ?? [], past: past.data ?? [] };
-    },
-  });
+  // A day past the answer window, so a game that ended late on its start day is
+  // still fetched on the last day its players can answer.
+  const cutoff = new Date(Date.now() - (ANSWER_HOURS + 24) * 3_600_000).toISOString();
+  const [newer, older] = await Promise.all([
+    gameQuery().in("id", ids).gte("starts_at", cutoff).order("starts_at", { ascending: true }),
+    gameQuery().in("id", ids).lt("starts_at", cutoff).order("starts_at", { ascending: false }).limit(30),
+  ]);
+  if (newer.error || older.error) throw failed;
+  return [...(newer.data ?? []), ...(older.data ?? [])];
+}
+
+/** How many people the member has already rated in each game: myRatedCounts. */
+async function myRatedCounts(userId: string, gameIds: string[], failed: Error) {
+  const counts = new Map<string, number>();
+  if (gameIds.length === 0) return counts;
+  const { data, error } = await supabase.from("ratings").select("game_id").eq("rater_id", userId).in("game_id", gameIds);
+  // Without the counts every played game would claim to be unrated.
+  if (error) throw failed;
+  for (const r of data ?? []) counts.set(r.game_id, (counts.get(r.game_id) ?? 0) + 1);
+  return counts;
 }
 
 /** How many games each row of Home shows. */
@@ -187,24 +190,10 @@ export function useHomeGames(userId: string | undefined) {
     enabled: !!userId,
     queryFn: async () => {
       const failed = new Error("We could not load your games. Pull down to try again.");
-      const { data: seats, error } = await supabase.from("game_players").select("game_id").eq("player_id", userId!);
-      if (error) throw failed;
-      const ids = (seats ?? []).map((s) => s.game_id);
-      const rated = new Map<string, number>();
-      if (ids.length === 0) return { upcoming: [] as Game[], recent: [] as Game[], rated };
-
-      // A day past the answer window, so a game that ended late on its start
-      // day is still fetched on the last day its players can answer.
-      const cutoff = new Date(Date.now() - (ANSWER_HOURS + 24) * 3_600_000).toISOString();
-      const [newer, older] = await Promise.all([
-        gameQuery().in("id", ids).gte("starts_at", cutoff).order("starts_at", { ascending: true }),
-        gameQuery().in("id", ids).lt("starts_at", cutoff).order("starts_at", { ascending: false }).limit(30),
-      ]);
-      if (newer.error || older.error) throw failed;
-
+      const games = await listMyGames(userId!, failed);
       const upcoming: Game[] = [];
       const past: Game[] = [];
-      for (const g of [...(newer.data ?? []), ...(older.data ?? [])]) {
+      for (const g of games) {
         const s = gameState(g);
         if (s === "open" || s === "full" || s === "playing") upcoming.push(g);
         else if (s !== "cancelled") past.push(g);
@@ -212,13 +201,7 @@ export function useHomeGames(userId: string | undefined) {
       past.sort((a, b) => b.starts_at.localeCompare(a.starts_at));
       const recent = past.slice(0, HOME_ROW);
 
-      const played = recent.filter((g) => gameState(g) === "played").map((g) => g.id);
-      if (played.length > 0) {
-        const ratings = await supabase.from("ratings").select("game_id").eq("rater_id", userId!).in("game_id", played);
-        // Without the counts every played game would claim to be unrated.
-        if (ratings.error) throw failed;
-        for (const r of ratings.data ?? []) rated.set(r.game_id, (rated.get(r.game_id) ?? 0) + 1);
-      }
+      const rated = await myRatedCounts(userId!, recent.filter((g) => gameState(g) === "played").map((g) => g.id), failed);
       return { upcoming: upcoming.slice(0, HOME_ROW), recent, rated };
     },
   });
@@ -263,6 +246,46 @@ export function useMyAttendanceMarks(id: string | undefined, enabled: boolean) {
           .filter((r): r is { subject_id: string; state: "played" | "no_show" } => r.state === "played" || r.state === "no_show")
           .map((r) => [r.subject_id, r.state]),
       );
+    },
+  });
+}
+
+/**
+ * Everything the member is in, sorted by where each game is in its life, with
+ * what is still theirs to do: the website's My games page (listMyGames,
+ * myRatedCounts, myAnsweredGames).
+ */
+export function useMyGames(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["mine", userId, "all"],
+    enabled: !!userId,
+    queryFn: async () => {
+      const failed = new Error("We could not load your games. Pull down to try again.");
+      const games = await listMyGames(userId!, failed);
+      const sections = { comingUp: [] as Game[], waiting: [] as Game[], played: [] as Game[], notAhead: [] as Game[] };
+      for (const g of games) {
+        const s = gameState(g);
+        if (s === "open" || s === "full" || s === "playing") sections.comingUp.push(g);
+        else if (s === "played") sections.played.push(g);
+        else if (s === "answering") sections.waiting.push(g);
+        else sections.notAhead.push(g);
+      }
+      const newestFirst = (a: Game, b: Game) => b.starts_at.localeCompare(a.starts_at);
+      sections.played.sort(newestFirst);
+      sections.notAhead.sort(newestFirst);
+
+      const rated = await myRatedCounts(userId!, sections.played.map((g) => g.id), failed);
+      const toRate = sections.played.filter((g) => (rated.get(g.id) ?? 0) < g.players.length - 1).length;
+
+      let toConfirm = 0;
+      const waitingIds = sections.waiting.map((g) => g.id);
+      if (waitingIds.length > 0) {
+        const answers = await supabase.from("game_answers").select("game_id").eq("player_id", userId!).in("game_id", waitingIds);
+        if (answers.error) throw failed;
+        const answered = new Set((answers.data ?? []).map((r) => r.game_id));
+        toConfirm = waitingIds.filter((id) => !answered.has(id)).length;
+      }
+      return { ...sections, toRate, toConfirm };
     },
   });
 }

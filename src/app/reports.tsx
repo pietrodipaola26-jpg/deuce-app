@@ -1,8 +1,11 @@
 import { Link } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
+import { Avatar } from "@/components/avatar";
+import { ShieldIcon } from "@/components/icons";
+import { Text } from "@/components/text";
 import { text } from "@/components/ui";
 import { colors } from "@/constants/theme";
 import { env } from "@/lib/env";
@@ -80,6 +83,7 @@ export default function Reports() {
               >
                 <Pressable accessibilityRole="button" accessibilityLabel={`Report ${playerName(p)}`}>
                   <View style={[styles.row, i > 0 && styles.rule]}>
+                    <Avatar person={p} size={34} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.name}>{playerName(p)}</Text>
                       <Text style={text.small} numberOfLines={1}>
@@ -102,6 +106,7 @@ export default function Reports() {
           <View style={styles.card}>
             {mine.data.map((r, i) => (
               <View key={r.id} style={[styles.row, i > 0 && styles.rule]}>
+                <ShieldIcon size={16} color={colors.inkFaint} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.name}>
                     {r.subject ? playerName(r.subject) : "A player"}
@@ -147,9 +152,9 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   content: { padding: 16, paddingBottom: 48 },
   eyebrow: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5, color: colors.inkFaint, textTransform: "uppercase" },
-  title: { marginTop: 8, fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink },
+  title: { marginTop: 8, fontFamily: "display", fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink },
   lead: { marginTop: 10, fontSize: 16, lineHeight: 23, color: colors.inkSoft },
-  heading: { marginTop: 28, fontSize: 18, fontWeight: "700", color: colors.ink },
+  heading: { marginTop: 28, fontFamily: "display", fontSize: 18, fontWeight: "700", color: colors.ink },
   note: { marginTop: 4 },
   card: { marginTop: 12, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: "#e3e9e4" },
   empty: { padding: 16, gap: 8 },

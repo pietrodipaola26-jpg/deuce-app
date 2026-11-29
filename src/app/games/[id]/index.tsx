@@ -1,20 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Linking,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useState, type ReactNode } from "react";
+import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Avatar } from "@/components/avatar";
+import { CalendarIcon, ClockIcon, EuroIcon, GlobeIcon, PhoneIcon, ShieldIcon, SportIcon, UsersIcon } from "@/components/icons";
+import { LevelMeter } from "@/components/level-meter";
+import { surfaceLabel } from "@/components/surface-mark";
+import { Text } from "@/components/text";
 import { AfterGame, AttendanceButtons } from "@/components/after-game";
 import { Button, FormError, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
@@ -22,12 +16,10 @@ import { api, ApiError } from "@/lib/api";
 import {
   formatDay,
   formatFullDate,
-  formatLevels,
   formatPrice,
   formatTime,
   playerName,
   startsWithin,
-  surfaceName,
 } from "@/lib/format";
 import { useGame, useMyAttendanceMarks, useSeatAction, useWaitlistPosition } from "@/lib/games";
 import { canMarkAttendance, gameState } from "@/lib/lifecycle";
@@ -92,12 +84,19 @@ export default function GameScreen() {
         ) : null}
 
         <View style={styles.facts}>
-          <Fact label="Level" value={formatLevels(g.level_min, g.level_max)} />
-          <Fact label="Each pays" value={formatPrice(g.price_cents)} />
-          <Fact label="Length" value={`${g.minutes} min`} />
-          <Fact label="Court" value={`${surfaceName[g.surface] ?? g.surface}, ${g.indoor ? "indoor" : "outdoor"}`} />
-          <Fact label="Booked" value={g.court_booked ? "Yes, the host has booked it" : "Once the game fills"} />
+          <View style={styles.levelFact}>
+            <UsersIcon size={18} color={colors.inkFaint} />
+            <LevelMeter min={g.level_min} max={g.level_max} />
+          </View>
+          <Fact icon={<EuroIcon size={18} color={colors.inkFaint} />} label="Cost" value={formatPrice(g.price_cents)} />
+          <Fact icon={<ClockIcon size={18} color={colors.inkFaint} />} label="Length" value={`${g.minutes} min`} />
+          <Fact icon={<SportIcon sport={g.sport} size={18} color={colors.inkFaint} />} label="Surface" value={`${surfaceLabel(g.surface)}, ${g.indoor ? "indoor" : "outdoor"}`} />
+          <Fact icon={<CalendarIcon size={18} color={colors.inkFaint} />} label="Court booked" value={g.court_booked ? "Yes" : "Not yet"} />
         </View>
+
+        <Text style={[text.small, { marginTop: 8 }]}>
+          Paid at the club, as the host set it. Nothing is paid through Deuce and Deuce takes no cut.
+        </Text>
 
         <View style={{ marginTop: 16 }}>
           <Button variant="quiet" label="Share this game" onPress={() => shareGame(g)} />
@@ -117,6 +116,17 @@ export default function GameScreen() {
             <Text style={text.body}>{g.venue.area}</Text>
           )}
           {g.venue.travel ? <Text style={text.small}>{g.venue.travel}</Text> : null}
+          {!g.venue.is_active ? (
+            <Text style={styles.venueWarning}>
+              This court has been withdrawn from Deuce because we could not confirm it exists. Do not set off without
+              checking with the host first.
+            </Text>
+          ) : !g.venue.is_verified ? (
+            <Text style={styles.venueWarning}>
+              This court was added by a player and has not been confirmed by a moderator. Check it exists before you set
+              off.
+            </Text>
+          ) : null}
           <ClubContact venue={g.venue} />
         </View>
 
@@ -128,7 +138,7 @@ export default function GameScreen() {
         ) : null}
         {g.provides.length > 0 ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>The host brings</Text>
+            <Text style={styles.sectionTitle}>Host brings</Text>
             <Text style={text.body}>{g.provides.join(", ")}</Text>
           </View>
         ) : null}
@@ -136,26 +146,25 @@ export default function GameScreen() {
         {seated && !cancelled ? (
           <Link href={{ pathname: "/games/[id]/thread", params: { id: g.id } }} asChild>
             <Pressable accessibilityRole="button" style={styles.threadLink}>
-              <Text style={styles.threadTitle}>Game thread</Text>
-              <Text style={text.small}>Entrance, balls, who is running late. Only the players see it.</Text>
+              <Text style={styles.threadTitle}>The game thread</Text>
+              <Text style={text.small}>
+                Only the players in this game can read this. It closes a day after you play, and Deuce has no direct
+                messages at all. Nobody here gets your number.
+              </Text>
             </Pressable>
           </Link>
         ) : null}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>
-            Players · {g.taken} of {g.spots}
+            Who is playing · {g.taken} of {g.spots}
             {g.waiting > 0 ? ` · ${g.waiting} waiting` : ""}
           </Text>
           {[...g.players].sort((a, b) => Number(b.is_host) - Number(a.is_host)).map((p) => (
             <View key={p.player_id}>
             <Link href={{ pathname: "/players/[id]", params: { id: p.player_id, gameId: g.id } }} asChild>
             <Pressable accessibilityRole="button" style={styles.player}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {(p.profile.first_name?.[0] ?? "") + (p.profile.last_name?.[0] ?? "")}
-                </Text>
-              </View>
+              <Avatar person={p.profile} />
               <Text style={styles.playerName}>
                 {playerName(p.profile)}
                 {p.player_id === profile?.id ? " (you)" : ""}
@@ -180,7 +189,7 @@ export default function GameScreen() {
           ) : null}
           {state === "open" || state === "full" ? Array.from({ length: Math.max(0, left) }).map((_, i) => (
             <View key={`open-${i}`} style={styles.player}>
-              <View style={[styles.avatar, styles.avatarOpen]} />
+              <View style={styles.avatarOpen} />
               <Text style={[styles.playerName, { color: colors.inkFaint }]}>Open place</Text>
             </View>
           )) : null}
@@ -188,6 +197,17 @@ export default function GameScreen() {
 
         {seated && state && !["open", "full", "playing", "cancelled"].includes(state) ? (
           <AfterGame game={g} state={state} userId={profile!.id} />
+        ) : null}
+        {!seated && !host && (state === "open" || state === "full") ? (
+          <View style={styles.meeting}>
+            <View style={styles.meetingHead}>
+              <ShieldIcon size={16} color={colors.courtText} />
+              <Text style={styles.meetingTitle}>Meeting somebody new</Text>
+            </View>
+            <Text style={text.body}>Everybody here has a verified Bocconi mailbox, and a record you can read above.</Text>
+            <Text style={text.body}>Arrange everything in the game thread. Nobody needs your phone number.</Text>
+            <Text style={text.body}>Meet at the court. Deuce games happen at booked venues, never anywhere private.</Text>
+          </View>
         ) : null}
       </ScrollView>
 
@@ -201,6 +221,10 @@ export default function GameScreen() {
             startsSoon={startsWithin(g.starts_at, 3)}
             position={position.data ?? null}
             waiting={g.waiting}
+            sport={g.sport}
+            levelMin={g.level_min}
+            levelMax={g.level_max}
+            price={formatPrice(g.price_cents)}
           />
         </View>
       ) : null}
@@ -301,6 +325,7 @@ function ClubContact({
         <View style={styles.contactRow}>
           {venue.booking_url && site ? (
             <Pressable accessibilityRole="link" style={styles.contactPill} onPress={() => Linking.openURL(venue.booking_url!)}>
+              <GlobeIcon size={16} />
               <Text style={styles.contactPillText}>Book on {site}</Text>
             </Pressable>
           ) : null}
@@ -310,6 +335,7 @@ function ClubContact({
               style={styles.contactPill}
               onPress={() => Linking.openURL(`tel:${venue.phone!.replace(/\s/g, "")}`)}
             >
+              <PhoneIcon size={16} />
               <Text style={styles.contactPillText}>{venue.phone}</Text>
             </Pressable>
           ) : null}
@@ -321,9 +347,10 @@ function ClubContact({
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
     <View style={styles.fact}>
+      {icon}
       <Text style={styles.factLabel}>{label}</Text>
       <Text style={styles.factValue}>{value}</Text>
     </View>
@@ -338,10 +365,16 @@ type ActionsProps = {
   startsSoon: boolean;
   position: number | null;
   waiting: number;
+  sport: "tennis" | "padel";
+  levelMin: number;
+  levelMax: number;
+  price: string;
 };
 
 /** The one thing to do next, with the website's wording and its safeguards. */
-function Actions({ gameId, seated, host, full, startsSoon, position, waiting }: ActionsProps) {
+function Actions({ gameId, seated, host, full, startsSoon, position, waiting, sport, levelMin, levelMax, price }: ActionsProps) {
+  const { profile } = useSession();
+  const myLevel = sport === "tennis" ? profile?.tennis_level : profile?.padel_level;
   const action = useSeatAction(gameId);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -370,7 +403,7 @@ function Actions({ gameId, seated, host, full, startsSoon, position, waiting }: 
           onPress={() =>
             Alert.prompt(
               "Cancel this game?",
-              "Everybody in it and on the waiting list is told. A reason helps them.",
+              "Everybody in the game is told, in the thread and in their alerts. A cancelled game cannot be reopened. Post a new one instead. Why? (optional, and they will see it)",
               [
                 { text: "Keep it", style: "cancel" },
                 { text: "Cancel the game", style: "destructive", onPress: (reason?: string) => run({ kind: "cancel", reason }) },
@@ -436,9 +469,38 @@ function Actions({ gameId, seated, host, full, startsSoon, position, waiting }: 
         <FormError message={error} />
         {notice ? <Text style={text.body}>{notice}</Text> : null}
         <Text style={[text.small, { marginBottom: 8 }]}>
-          This game is full{waiting > 0 ? `, and ${waiting} ${waiting === 1 ? "person is" : "people are"} waiting` : ""}.
+          Every seat is taken.{" "}
+          {waiting > 0
+            ? `${waiting} ${waiting === 1 ? "person is" : "people are"} waiting for one.`
+            : "Nobody is waiting for one yet."}{" "}
+          If somebody drops out, the longest waiter goes in automatically.
         </Text>
         <Button label="Join the waiting list" pending={pending} onPress={() => run({ kind: "joinWaitlist" })} />
+      </>
+    );
+  }
+
+  if (myLevel === null) {
+    return (
+      <>
+        <Text style={[text.body, { marginBottom: 8 }]}>
+          You have not set a {sport} level yet, so Deuce cannot put you in this game. Add one and you can join straight
+          away.
+        </Text>
+        <Button label={`Set your ${sport} level`} onPress={() => router.push("/profile")} />
+      </>
+    );
+  }
+
+  if (myLevel !== undefined && (myLevel < levelMin || myLevel > levelMax)) {
+    return (
+      <>
+        <Text style={[text.body, { marginBottom: 8 }]}>
+          This game asks for level {levelMin}
+          {levelMax !== levelMin ? ` to ${levelMax}` : ""}, and your {sport} level is {myLevel}. Deuce will not put you in a
+          game outside its range. It is how nobody arrives to a mismatch.
+        </Text>
+        <Button label="Find games you fit" onPress={() => router.dismissTo("/games")} />
       </>
     );
   }
@@ -447,6 +509,9 @@ function Actions({ gameId, seated, host, full, startsSoon, position, waiting }: 
     <>
       <FormError message={error} />
       {notice ? <Text style={[text.body, { marginBottom: 8 }]}>{notice}</Text> : null}
+      <Text style={[text.small, { marginBottom: 8 }]}>
+        Joining opens the game thread and puts your name on the card. You can leave again, and you pay {price} at the club.
+      </Text>
       <Button label="Join this game" pending={pending} onPress={() => run({ kind: "join" })} />
     </>
   );
@@ -457,7 +522,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   content: { padding: 20, paddingBottom: 32 },
   when: { fontSize: 15, fontWeight: "600", color: colors.courtText, marginBottom: 4 },
-  title: { fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink },
+  title: { fontFamily: "display", fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink },
   cancelled: { marginTop: 8, fontSize: 15, fontWeight: "600", color: "#b42318" },
   facts: {
     marginTop: 20,
@@ -469,21 +534,21 @@ const styles = StyleSheet.create({
   },
   fact: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#dfe6e1",
   },
-  factLabel: { fontSize: 15, color: colors.inkFaint },
+  factLabel: { flex: 1, fontSize: 15, color: colors.inkFaint },
+  levelFact: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#dfe6e1" },
   factValue: { flexShrink: 1, textAlign: "right", fontSize: 15, fontWeight: "600", color: colors.ink },
   section: { marginTop: 24, gap: 4 },
   sectionTitle: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5, color: colors.inkFaint, textTransform: "uppercase", marginBottom: 6 },
   strong: { fontSize: 17, fontWeight: "600", color: colors.ink },
   player: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 },
-  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.band, alignItems: "center", justifyContent: "center" },
-  avatarOpen: { backgroundColor: "transparent", borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.edge },
-  avatarText: { color: colors.court, fontWeight: "700", fontSize: 14 },
+  avatarOpen: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.edge },
   playerName: { flex: 1, fontSize: 16, color: colors.ink },
   hostTag: { fontSize: 12, fontWeight: "700", color: colors.courtText },
   footer: {
@@ -495,7 +560,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   contactRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  contactPill: { borderRadius: 999, borderWidth: 1, borderColor: "#e3e9e4", backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 9 },
+  contactPill: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 999, borderWidth: 1, borderColor: "#e3e9e4", backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 9 },
   contactPillText: { fontSize: 15, fontWeight: "600", color: colors.ink },
   removeRow: { alignItems: "flex-end", paddingBottom: 8, gap: 4 },
   removeText: { fontSize: 14, fontWeight: "600", color: "#b42318" },
@@ -507,6 +572,10 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   threadTitle: { fontSize: 17, fontWeight: "700", color: colors.ink },
+  venueWarning: { marginTop: 6, fontSize: 13, lineHeight: 18, color: colors.warn },
+  meeting: { marginTop: 24, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: "#e3e9e4", padding: 16, gap: 8 },
+  meetingHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  meetingTitle: { fontSize: 15, fontWeight: "600", color: colors.ink },
   inText: { fontSize: 16, fontWeight: "600", color: colors.courtText, textAlign: "center", marginBottom: 4 },
   door: { marginTop: 6, textAlign: "center", fontSize: 14, color: colors.inkFaint, textDecorationLine: "underline" },
 });
