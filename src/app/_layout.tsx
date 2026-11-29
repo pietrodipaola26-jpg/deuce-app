@@ -40,6 +40,9 @@ function Routes() {
           contentStyle: { backgroundColor: colors.paper },
         }}
       >
+        <Stack.Protected guard={stage === "unreachable"}>
+          <Stack.Screen name="unreachable" options={{ headerShown: false }} />
+        </Stack.Protected>
         <Stack.Protected guard={stage === "signedOut"}>
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
           <Stack.Screen name="code" options={{ headerShown: false }} />
