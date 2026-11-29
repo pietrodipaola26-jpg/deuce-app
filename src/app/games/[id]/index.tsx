@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
@@ -17,7 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AfterGame, AttendanceButtons } from "@/components/after-game";
 import { Button, FormError, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
-import { ApiError } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import {
   formatDay,
   formatFullDate,
@@ -146,7 +147,8 @@ export default function GameScreen() {
             {g.waiting > 0 ? ` · ${g.waiting} waiting` : ""}
           </Text>
           {[...g.players].sort((a, b) => Number(b.is_host) - Number(a.is_host)).map((p) => (
-            <Link key={p.player_id} href={{ pathname: "/players/[id]", params: { id: p.player_id, gameId: g.id } }} asChild>
+            <View key={p.player_id}>
+            <Link href={{ pathname: "/players/[id]", params: { id: p.player_id, gameId: g.id } }} asChild>
             <Pressable accessibilityRole="button" style={styles.player}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>
@@ -164,6 +166,10 @@ export default function GameScreen() {
               ) : null}
             </Pressable>
             </Link>
+            {host && !p.is_host && p.player_id !== profile?.id && (state === "open" || state === "full") ? (
+              <RemovePlayer gameId={g.id} playerId={p.player_id} name={playerName(p.profile)} />
+            ) : null}
+            </View>
           ))}
           {marking ? (
             <Text style={[text.small, { marginTop: 8 }]}>
@@ -223,6 +229,53 @@ function shareGame(g: {
   const seats = left > 0 ? `${left} of ${g.spots} seats free` : "Full";
   const description = `${formatFullDate(g.starts_at)}, ${formatTime(g.starts_at)}. ${level}, ${g.venue.area}, ${formatPrice(g.price_cents)}. ${seats}. For Bocconi students.`;
   Share.share({ message: `${heading} · Deuce\n${description}`, url: `https://deucematch.uk/games/${g.id}` }).catch(() => {});
+}
+
+/**
+ * The host's Remove, before the game starts: the website's wording, with a
+ * reason that is optional. remove_player() in the database decides who may.
+ */
+function RemovePlayer({ gameId, playerId, name }: { gameId: string; playerId: string; name: string }) {
+  const client = useQueryClient();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function remove(reason: string) {
+    setError(null);
+    setPending(true);
+    try {
+      await api("POST", `/games/${gameId}/remove`, { playerId, reason });
+      client.invalidateQueries({ queryKey: ["game", gameId] });
+      client.invalidateQueries({ queryKey: ["feed"] });
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "We could not reach Deuce. Check your connection.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <View style={styles.removeRow}>
+      <FormError message={error} />
+      <Pressable
+        accessibilityRole="button"
+        disabled={pending}
+        onPress={() =>
+          Alert.prompt(
+            `Remove ${name}?`,
+            "They are told, and cannot join again. A reason helps (optional).",
+            [
+              { text: "Keep", style: "cancel" },
+              { text: "Remove", style: "destructive", onPress: (reason?: string) => remove(reason?.trim() ?? "") },
+            ],
+            "plain-text",
+          )
+        }
+      >
+        <Text style={styles.removeText}>{pending ? "Removing…" : "Remove"}</Text>
+      </Pressable>
+    </View>
+  );
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -398,6 +451,8 @@ const styles = StyleSheet.create({
     borderTopColor: "#dfe6e1",
     backgroundColor: colors.paper,
   },
+  removeRow: { alignItems: "flex-end", paddingBottom: 8, gap: 4 },
+  removeText: { fontSize: 14, fontWeight: "600", color: "#b42318" },
   threadLink: {
     marginTop: 24,
     backgroundColor: colors.courtWash,
