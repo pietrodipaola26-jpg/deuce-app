@@ -182,7 +182,7 @@ Two sessions must never write the same number. Use the one given in the task.
 Organiser sign up is off on the website (`app_settings.organiser_signup_open`);
 everything here stays invisible to real users until the founder opens it.
 
-### O1. Server: events, memberships, organiser actions — **Opus** — status: in review ([deuce #62](https://github.com/pietrodipaola26-jpg/deuce/pull/62); routes in `API.md`)
+### O1. Server: events, memberships, organiser actions — **Opus** — status: done ([deuce #62](https://github.com/pietrodipaola26-jpg/deuce/pull/62))
 - **Repository:** deuce. **Branch:** `mobile/organisers`, from `mobile/game-endpoints`.
 - **Do:** an `/api/mobile/...` route for every action in
   `src/lib/actions/events.ts`, `memberships.ts`, `organiser.ts`, with the same
@@ -190,7 +190,7 @@ everything here stays invisible to real users until the founder opens it.
   `"organiser"` gate to `src/lib/api/mobile.ts`. Organiser onboarding too.
   Update `API.md` here. Test each one against the local stack as #53 did.
 
-### O2. Player side: events and organisations — **Sonnet** — status: todo
+### O2. Player side: events and organisations — **Sonnet** — status: in review (`app/events`)
 - **Needs:** O1. **Branch:** `app/events`.
 - **Also:** make Home's Memberships rows open the organisation, with "All
   organisations" under them.
