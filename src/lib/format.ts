@@ -98,3 +98,53 @@ export function toMilanInput(date: Date): string {
 export function hasStarted(iso: string): boolean {
   return new Date(iso).getTime() < Date.now();
 }
+
+/** The time of day a game starts in Milan: before noon, before five, or after. */
+export type TimeOfDay = "morning" | "afternoon" | "evening";
+
+export function timeOfDay(iso: string): TimeOfDay {
+  const hour = Number(formatTime(iso).slice(0, 2)) % 24;
+  return hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+}
+
+/** The next `count` days in Milan, today first: the feed's day filter. */
+export function upcomingDays(count: number): { key: string; label: string }[] {
+  const dayNumber = new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, day: "numeric" });
+  const now = Date.now();
+  const out: { key: string; label: string }[] = [];
+  const seen = new Set<string>();
+  // Stepping by 24 hours can land on the same Milan date twice around a clock
+  // change, so step by half days and keep each date once.
+  for (let h = 0; out.length < count && h < (count + 2) * 24; h += 12) {
+    const at = new Date(now + h * 3_600_000);
+    const key = dayKey.format(at);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const i = out.length;
+    out.push({ key, label: i === 0 ? "Today" : i === 1 ? "Tomorrow" : `${weekday.format(at)} ${dayNumber.format(at)}` });
+  }
+  return out;
+}
+
+/** How far ahead of UTC Milan is at a given instant, in milliseconds. */
+function zoneOffsetMs(at: Date): number {
+  const [date, clock] = toMilanInput(at).split("T") as [string, string];
+  const asIfUtc = Date.parse(`${date}T${clock}:00Z`);
+  return asIfUtc - Math.floor(at.getTime() / 60_000) * 60_000;
+}
+
+/** Midnight in Milan at the start of "YYYY-MM-DD". */
+function milanMidnight(day: string): Date {
+  const asUtc = Date.parse(`${day}T00:00:00Z`);
+  const offset = zoneOffsetMs(new Date(asUtc));
+  const corrected = new Date(asUtc - offset);
+  // The offset can differ either side of a clock change; one re-check settles it.
+  const settled = zoneOffsetMs(corrected);
+  return settled === offset ? corrected : new Date(asUtc - settled);
+}
+
+/** One Milan calendar day as the two instants it runs between. */
+export function milanDayRange(day: string): { from: Date; to: Date } {
+  const next = new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  return { from: milanMidnight(day), to: milanMidnight(next) };
+}
