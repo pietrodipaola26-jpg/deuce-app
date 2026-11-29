@@ -1,0 +1,332 @@
+import { Stack, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { Button, FormError, text } from "@/components/ui";
+import { colors } from "@/constants/theme";
+import { ApiError } from "@/lib/api";
+import {
+  formatDay,
+  formatLevels,
+  formatPrice,
+  formatTime,
+  playerName,
+  startsWithin,
+  surfaceName,
+} from "@/lib/format";
+import { useGame, useSeatAction, useWaitlistPosition } from "@/lib/games";
+import { useSession } from "@/lib/session";
+
+/**
+ * ONE GAME: everything the feed card had, the players, and the one action
+ * that fits the member's place in it (join, leave, the waiting list, or for
+ * the host, cancel). Every rule lives in the database; this screen asks and
+ * shows the sentence it answers with.
+ */
+export default function GameScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { profile } = useSession();
+  const game = useGame(id);
+  const g = game.data;
+
+  const me = g?.players.find((p) => p.player_id === profile?.id);
+  const seated = !!me;
+  const host = !!me?.is_host || g?.host_id === profile?.id;
+  const full = !!g && (g.status === "full" || g.taken >= g.spots);
+  const position = useWaitlistPosition(id, !!g && !seated && full);
+
+  if (game.isPending) {
+    return <ActivityIndicator style={{ marginTop: 60 }} color={colors.inkFaint} />;
+  }
+  if (!g) {
+    return (
+      <View style={styles.center}>
+        <Text style={text.body}>{game.error?.message ?? "This game is not here any more."}</Text>
+      </View>
+    );
+  }
+
+  const cancelled = g.status === "cancelled";
+  const left = g.spots - g.taken;
+
+  return (
+    <SafeAreaView style={styles.page} edges={["bottom"]}>
+      <Stack.Screen options={{ title: g.sport === "padel" ? "Padel" : "Tennis" }} />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={game.isRefetching}
+            onRefresh={() => void Promise.all([game.refetch(), position.refetch()])}
+            tintColor={colors.inkFaint}
+          />
+        }
+      >
+        <Text style={styles.when}>
+          {formatDay(g.starts_at)} · {formatTime(g.starts_at)}
+        </Text>
+        <Text style={styles.title}>{g.title || g.venue.name}</Text>
+        {cancelled ? (
+          <Text style={styles.cancelled}>
+            Cancelled{g.cancelled_reason ? `: ${g.cancelled_reason}` : "."}
+          </Text>
+        ) : null}
+
+        <View style={styles.facts}>
+          <Fact label="Level" value={formatLevels(g.level_min, g.level_max)} />
+          <Fact label="Each pays" value={formatPrice(g.price_cents)} />
+          <Fact label="Length" value={`${g.minutes} min`} />
+          <Fact label="Court" value={`${surfaceName[g.surface] ?? g.surface}, ${g.indoor ? "indoor" : "outdoor"}`} />
+          <Fact label="Booked" value={g.court_booked ? "Yes, the host has booked it" : "Once the game fills"} />
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Where</Text>
+          <Text style={styles.strong}>{g.venue.name}</Text>
+          {g.venue.address ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => Linking.openURL(`https://maps.apple.com/?q=${encodeURIComponent(`${g.venue.name}, ${g.venue.address}`)}`)}
+            >
+              <Text style={text.link}>{g.venue.address}</Text>
+            </Pressable>
+          ) : (
+            <Text style={text.body}>{g.venue.area}</Text>
+          )}
+          {g.venue.travel ? <Text style={text.small}>{g.venue.travel}</Text> : null}
+        </View>
+
+        {g.note ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>From the host</Text>
+            <Text style={text.body}>{g.note}</Text>
+          </View>
+        ) : null}
+        {g.provides.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>The host brings</Text>
+            <Text style={text.body}>{g.provides.join(", ")}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            Players · {g.taken} of {g.spots}
+            {g.waiting > 0 ? ` · ${g.waiting} waiting` : ""}
+          </Text>
+          {[...g.players].sort((a, b) => Number(b.is_host) - Number(a.is_host)).map((p) => (
+            <View key={p.player_id} style={styles.player}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {(p.profile.first_name?.[0] ?? "") + (p.profile.last_name?.[0] ?? "")}
+                </Text>
+              </View>
+              <Text style={styles.playerName}>
+                {playerName(p.profile)}
+                {p.player_id === profile?.id ? " (you)" : ""}
+              </Text>
+              {p.is_host ? <Text style={styles.hostTag}>Host</Text> : null}
+            </View>
+          ))}
+          {Array.from({ length: Math.max(0, left) }).map((_, i) => (
+            <View key={`open-${i}`} style={styles.player}>
+              <View style={[styles.avatar, styles.avatarOpen]} />
+              <Text style={[styles.playerName, { color: colors.inkFaint }]}>Open place</Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+
+      {!cancelled ? (
+        <View style={styles.footer}>
+          <Actions
+            gameId={g.id}
+            seated={seated}
+            host={host}
+            full={full}
+            startsSoon={startsWithin(g.starts_at, 3)}
+            position={position.data ?? null}
+            waiting={g.waiting}
+          />
+        </View>
+      ) : null}
+    </SafeAreaView>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.fact}>
+      <Text style={styles.factLabel}>{label}</Text>
+      <Text style={styles.factValue}>{value}</Text>
+    </View>
+  );
+}
+
+type ActionsProps = {
+  gameId: string;
+  seated: boolean;
+  host: boolean;
+  full: boolean;
+  startsSoon: boolean;
+  position: number | null;
+  waiting: number;
+};
+
+/** The one thing to do next, with the website's wording and its safeguards. */
+function Actions({ gameId, seated, host, full, startsSoon, position, waiting }: ActionsProps) {
+  const action = useSeatAction(gameId);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const run = (a: Parameters<typeof action.mutate>[0]) => {
+    setError(null);
+    setNotice(null);
+    action.mutate(a, {
+      onSuccess: (r) => r.message && setNotice(r.message),
+      onError: (e) => setError(e instanceof ApiError ? e.message : "We could not reach Deuce. Check your connection."),
+    });
+  };
+
+  const pending = action.isPending;
+
+  if (host) {
+    return (
+      <>
+        <FormError message={error} />
+        <Text style={[text.small, { marginBottom: 8 }]}>You are hosting this game.</Text>
+        <Button
+          variant="quiet"
+          label="Cancel this game"
+          pending={pending}
+          onPress={() =>
+            Alert.prompt(
+              "Cancel this game?",
+              "Everybody in it and on the waiting list is told. A reason helps them.",
+              [
+                { text: "Keep it", style: "cancel" },
+                { text: "Cancel the game", style: "destructive", onPress: (reason?: string) => run({ kind: "cancel", reason }) },
+              ],
+              "plain-text",
+            )
+          }
+        />
+      </>
+    );
+  }
+
+  if (seated) {
+    const leave = () =>
+      startsSoon
+        ? Alert.alert(
+            "Leave this game?",
+            "This game starts within three hours. Leaving now tells the host straight away and goes on your record as a late withdrawal.",
+            [
+              { text: "Stay", style: "cancel" },
+              { text: "Yes, leave the game", style: "destructive", onPress: () => run({ kind: "leave" }) },
+            ],
+          )
+        : run({ kind: "leave" });
+
+    return (
+      <>
+        <FormError message={error} />
+        <Text style={[styles.inText]}>You’re in this game.</Text>
+        <Button variant="quiet" label="Leave this game" pending={pending} onPress={leave} />
+        {/* THE DOOR (00016): a way out that costs nothing, at any notice. */}
+        <Pressable
+          accessibilityRole="button"
+          disabled={pending}
+          onPress={() =>
+            Alert.alert(
+              "Leave quietly?",
+              "Leaves the game with nothing on your record and tells a moderator quietly. Nobody else is told anything.",
+              [
+                { text: "Stay", style: "cancel" },
+                { text: "Leave", onPress: () => run({ kind: "leave", safety: true }) },
+              ],
+            )
+          }
+        >
+          <Text style={styles.door}>Something about this does not feel right</Text>
+        </Pressable>
+      </>
+    );
+  }
+
+  if (full) {
+    return position ? (
+      <>
+        <FormError message={error} />
+        <Text style={text.body}>
+          You are number {position} on the waiting list. If a place opens you are seated automatically and told.
+        </Text>
+        <Button variant="quiet" label="Leave the waiting list" pending={pending} onPress={() => run({ kind: "leaveWaitlist" })} />
+      </>
+    ) : (
+      <>
+        <FormError message={error} />
+        {notice ? <Text style={text.body}>{notice}</Text> : null}
+        <Text style={[text.small, { marginBottom: 8 }]}>
+          This game is full{waiting > 0 ? `, and ${waiting} ${waiting === 1 ? "person is" : "people are"} waiting` : ""}.
+        </Text>
+        <Button label="Join the waiting list" pending={pending} onPress={() => run({ kind: "joinWaitlist" })} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <FormError message={error} />
+      {notice ? <Text style={[text.body, { marginBottom: 8 }]}>{notice}</Text> : null}
+      <Button label="Join this game" pending={pending} onPress={() => run({ kind: "join" })} />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.paper },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  content: { padding: 20, paddingBottom: 32 },
+  when: { fontSize: 15, fontWeight: "600", color: colors.courtText, marginBottom: 4 },
+  title: { fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink },
+  cancelled: { marginTop: 8, fontSize: 15, fontWeight: "600", color: "#b42318" },
+  facts: {
+    marginTop: 20,
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#e3e9e4",
+    paddingHorizontal: 16,
+  },
+  fact: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#dfe6e1",
+  },
+  factLabel: { fontSize: 15, color: colors.inkFaint },
+  factValue: { flexShrink: 1, textAlign: "right", fontSize: 15, fontWeight: "600", color: colors.ink },
+  section: { marginTop: 24, gap: 4 },
+  sectionTitle: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5, color: colors.inkFaint, textTransform: "uppercase", marginBottom: 6 },
+  strong: { fontSize: 17, fontWeight: "600", color: colors.ink },
+  player: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 },
+  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.band, alignItems: "center", justifyContent: "center" },
+  avatarOpen: { backgroundColor: "transparent", borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.edge },
+  avatarText: { color: colors.court, fontWeight: "700", fontSize: 14 },
+  playerName: { flex: 1, fontSize: 16, color: colors.ink },
+  hostTag: { fontSize: 12, fontWeight: "700", color: colors.courtText },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "#dfe6e1",
+    backgroundColor: colors.paper,
+  },
+  inText: { fontSize: 16, fontWeight: "600", color: colors.courtText, textAlign: "center", marginBottom: 4 },
+  door: { marginTop: 6, textAlign: "center", fontSize: 14, color: colors.inkFaint, textDecorationLine: "underline" },
+});

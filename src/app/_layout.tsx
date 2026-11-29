@@ -49,7 +49,8 @@ function Routes() {
         <Stack.Screen name="not-here" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={stage === "member"}>
-        <Stack.Screen name="index" options={{ title: "Deuce" }} />
+        <Stack.Screen name="index" options={{ title: "Games" }} />
+        <Stack.Screen name="games/[id]" options={{ title: "" }} />
       </Stack.Protected>
     </Stack>
   );

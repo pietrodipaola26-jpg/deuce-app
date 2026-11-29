@@ -1,0 +1,125 @@
+import type { QueryData } from "@supabase/supabase-js";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { api } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
+
+/**
+ * Games, read through Supabase with the member's own session, so Row Level
+ * Security decides what they see, exactly as on the website. The select is the
+ * website's (Deuce-repo/src/lib/data/games.ts, GAME_SELECT) less what only
+ * organisers use. Every change goes through /api/mobile.
+ */
+const GAME_SELECT = `
+  id, host_id, sport, surface, indoor, starts_at, minutes,
+  level_min, level_max, spots, taken, waiting, price_cents, court_booked, title, note, provides,
+  status, cancelled_at, cancelled_reason,
+  venue:venues!inner ( id, name, area, address, travel, phone, booking_url ),
+  players:game_players ( player_id, is_host,
+    profile:profiles!inner ( id, first_name, last_name, tennis_level, padel_level ) )
+` as const;
+
+const gameQuery = () => supabase.from("games").select(GAME_SELECT);
+
+export type Game = QueryData<ReturnType<typeof gameQuery>>[number];
+
+export type FeedFilters = {
+  sport?: "tennis" | "padel";
+  /** The member's own levels, to show only games they could join. */
+  fitsMe?: { tennis: number | null; padel: number | null };
+};
+
+/** Upcoming games in the member's community, soonest first: the website's listUpcomingGames. */
+export function useFeed(communityId: string | undefined, filters: FeedFilters) {
+  return useQuery({
+    queryKey: ["feed", communityId, filters],
+    enabled: !!communityId,
+    queryFn: async () => {
+      let query = gameQuery()
+        .eq("community_id", communityId!)
+        .neq("status", "cancelled")
+        .gt("starts_at", new Date().toISOString())
+        .order("starts_at", { ascending: true })
+        .limit(60);
+
+      if (filters.sport) query = query.eq("sport", filters.sport);
+      if (filters.fitsMe) {
+        const { tennis, padel } = filters.fitsMe;
+        const clauses: string[] = [];
+        if (tennis != null) clauses.push(`and(sport.eq.tennis,level_min.lte.${tennis},level_max.gte.${tennis})`);
+        if (padel != null) clauses.push(`and(sport.eq.padel,level_min.lte.${padel},level_max.gte.${padel})`);
+        if (clauses.length > 0) query = query.or(clauses.join(","));
+      }
+
+      const { data, error } = await query;
+      if (error) throw new Error("We could not load the games. Pull down to try again.");
+      return data ?? [];
+    },
+  });
+}
+
+export function useGame(id: string | undefined) {
+  return useQuery({
+    queryKey: ["game", id],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await gameQuery().eq("id", id!).maybeSingle();
+      if (error) throw new Error("We could not load that game.");
+      return data;
+    },
+  });
+}
+
+/** Where the member is on a game's waiting list, or null. */
+export function useWaitlistPosition(id: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["waitlist", id],
+    enabled: !!id && enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("my_waitlist_position", { p_game_id: id! });
+      if (error) return null;
+      return data ?? null;
+    },
+  });
+}
+
+type SeatAction =
+  | { kind: "join" }
+  | { kind: "leave"; safety?: boolean }
+  | { kind: "joinWaitlist" }
+  | { kind: "leaveWaitlist" }
+  | { kind: "cancel"; reason?: string };
+
+/**
+ * Every change to a seat, through the website's endpoints, then the feed and
+ * the game read again so the screen shows what the database now says.
+ */
+export function useSeatAction(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: SeatAction): Promise<{ message?: string }> => {
+      switch (action.kind) {
+        case "join": {
+          const r = await api<{ seated: boolean; message?: string }>("POST", `/games/${id}/seat`);
+          return { message: r.message };
+        }
+        case "leave":
+          await api("DELETE", `/games/${id}/seat`, { safety: action.safety === true });
+          return {};
+        case "joinWaitlist":
+          return api<{ message?: string }>("POST", `/games/${id}/waitlist`);
+        case "leaveWaitlist":
+          await api("DELETE", `/games/${id}/waitlist`);
+          return {};
+        case "cancel":
+          await api("POST", `/games/${id}/cancel`, { reason: action.reason ?? "" });
+          return {};
+      }
+    },
+    onSettled: () => {
+      client.invalidateQueries({ queryKey: ["game", id] });
+      client.invalidateQueries({ queryKey: ["waitlist", id] });
+      client.invalidateQueries({ queryKey: ["feed"] });
+    },
+  });
+}

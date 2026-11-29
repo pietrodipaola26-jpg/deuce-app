@@ -1,0 +1,58 @@
+import { LEVELS } from "@/constants/levels";
+
+/**
+ * Dates, prices and levels, written the way the website writes them
+ * (Deuce-repo/src/lib/format.ts). Every time is Milan time, whatever zone the
+ * phone is set to: a game at 18:00 is at 18:00 at the club.
+ */
+const ZONE = "Europe/Rome";
+const LOCALE = "en-GB";
+
+const time = new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, hour: "2-digit", minute: "2-digit", hour12: false });
+const weekday = new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, weekday: "short" });
+const dayMonth = new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, day: "numeric", month: "short" });
+const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** "18:30" */
+export const formatTime = (iso: string) => time.format(new Date(iso));
+
+/** "Today", "Tomorrow", or "Thu 4 Dec", compared as calendar days in Milan. */
+export function formatDay(iso: string): string {
+  const day = dayKey.format(new Date(iso));
+  const today = dayKey.format(new Date());
+  const tomorrow = dayKey.format(new Date(Date.now() + 86_400_000));
+  if (day === today) return "Today";
+  if (day === tomorrow) return "Tomorrow";
+  return `${weekday.format(new Date(iso))} ${dayMonth.format(new Date(iso))}`;
+}
+
+/** "€12.50 each", or "Free". What each player pays, as the host typed it (00035). */
+export function formatPrice(cents: number): string {
+  if (cents === 0) return "Free";
+  const euros = cents / 100;
+  return `€${Number.isInteger(euros) ? euros : euros.toFixed(2)} each`;
+}
+
+/** "Social", or "Improving to Club". */
+export function formatLevels(min: number, max: number): string {
+  const name = (v: number) => LEVELS.find((l) => l.value === v)?.name ?? String(v);
+  return min === max ? name(min) : `${name(min)} to ${name(max)}`;
+}
+
+/** "Mara Vitali" */
+export function playerName(p: { first_name: string | null; last_name: string | null }): string {
+  return [p.first_name, p.last_name].filter(Boolean).join(" ") || "A player";
+}
+
+/** True when the game starts within `hours`, for the late withdrawal warning. */
+export function startsWithin(iso: string, hours: number): boolean {
+  const ms = new Date(iso).getTime() - Date.now();
+  return ms > 0 && ms < hours * 3_600_000;
+}
+
+export const surfaceName: Record<string, string> = {
+  clay: "Clay",
+  hard: "Hard court",
+  grass: "Grass",
+  padel: "Padel turf",
+};

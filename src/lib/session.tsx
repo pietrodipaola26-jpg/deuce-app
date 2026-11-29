@@ -18,6 +18,9 @@ export type Profile = {
   first_name: string | null;
   last_name: string | null;
   account_type: "player" | "organiser";
+  community_id: string;
+  tennis_level: number | null;
+  padel_level: number | null;
   onboarded_at: string | null;
   banned_at: string | null;
   suspended_at: string | null;
@@ -55,7 +58,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     const { data } = await supabase
       .from("profiles")
-      .select("id, first_name, last_name, account_type, onboarded_at, banned_at, suspended_at, closed_at")
+      .select("id, first_name, last_name, account_type, community_id, tennis_level, padel_level, onboarded_at, banned_at, suspended_at, closed_at")
       .eq("id", userId)
       .maybeSingle();
     setProfile((data as Profile | null) ?? null);
