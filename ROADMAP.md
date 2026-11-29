@@ -243,14 +243,16 @@ everything here stays invisible to real users until the founder opens it.
 - **Do:** refuse or hold obvious abuse and contact-scraping in thread messages,
   in the database so the website and the app share it; a clear sentence back.
 
-### S3. Rate limits in the database — **Opus** — status: in review (deuce `mobile/db-limits`, 00055)
+### S3. Rate limits in the database — **Opus** — status: done ([deuce #59](https://github.com/pietrodipaola26-jpg/deuce/pull/59), 00055 pushed)
 - **Built:** per-member counters checked by insert triggers on games, joins and waiting lists, messages, reports, feedback, blocks and clubs; budgets in `private.rate_budgets`, the same as Upstash.
 - **Repository:** deuce. **Branch:** `mobile/db-limits`, migration **00055**.
 - **Do:** make the limits on posting, joining, messaging and reporting hold
   even for a direct Supabase call (counts per account and window, checked in
   the functions and insert policies), keeping Upstash for sign in.
 
-### S4. Reviewer account — **Opus** — status: todo
+### S4. Reviewer account — **Opus** — status: in review ([deuce #60](https://github.com/pietrodipaola26-jpg/deuce/pull/60), 00056)
+- **Built:** a sealed "Deuce demo" community with sample players and games; communities sealed from each other; the reviewer signs in in the app as `app.review@deuce.invalid` with a code the founder sets.
+- **Founder, at submission:** `select private.set_reviewer(true, '<8-10 digits>');` then put the address and code in App Store Connect's review notes. After approval: `select private.set_reviewer(false);`
 - **Repository:** deuce. **Branch:** `mobile/reviewer`, migration **00056**.
 - **Do:** a sign in Apple's reviewer can use without a Bocconi mailbox, limited
   to a sandbox community with sample games, unable to reach real members.
