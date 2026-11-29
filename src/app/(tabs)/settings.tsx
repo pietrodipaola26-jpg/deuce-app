@@ -100,6 +100,7 @@ export default function Settings() {
       </Group>
 
       <Group title="Deuce">
+        <Row label="Report a player" onPress={() => router.push("/reports")} />
         <Row label="Send feedback" onPress={() => router.push("/feedback")} />
       </Group>
 

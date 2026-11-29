@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -22,6 +23,7 @@ const REASONS = [
 
 export default function Report() {
   const { subjectId, gameId, name } = useLocalSearchParams<{ subjectId: string; gameId?: string; name?: string }>();
+  const client = useQueryClient();
   const [reason, setReason] = useState<(typeof REASONS)[number]["id"]>("conduct");
   const [detail, setDetail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +36,7 @@ export default function Report() {
     try {
       const r = await api<{ message: string }>("POST", "/reports", { subjectId, gameId: gameId || "", reason, detail });
       setDone(r.message);
+      void client.invalidateQueries({ queryKey: ["my-reports"] });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "We could not reach Deuce. Check your connection.");
     } finally {
