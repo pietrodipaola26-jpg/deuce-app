@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { colors } from "@/constants/theme";
+import { SessionProvider, useSession } from "@/lib/session";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -12,24 +13,55 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
 });
 
-export default function RootLayout() {
+/**
+ * Which screens exist depends on how far the person has got, as on the
+ * website: signed out sees only sign in; signed in but not onboarded sees only
+ * onboarding; a member sees the app. Stack.Protected removes the others, so a
+ * game link cannot jump past onboarding.
+ */
+function Routes() {
+  const { stage } = useSession();
+
   useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+    if (stage !== "loading") SplashScreen.hideAsync();
+  }, [stage]);
+
+  if (stage === "loading") return null;
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: colors.paper },
-          headerTintColor: colors.ink,
-          contentStyle: { backgroundColor: colors.paper },
-        }}
-      >
+    <Stack
+      screenOptions={{
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: colors.paper },
+        headerTintColor: colors.ink,
+        headerBackButtonDisplayMode: "minimal",
+        contentStyle: { backgroundColor: colors.paper },
+      }}
+    >
+      <Stack.Protected guard={stage === "signedOut"}>
+        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        <Stack.Screen name="code" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={stage === "onboarding"}>
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={stage === "organiser" || stage === "closed"}>
+        <Stack.Screen name="not-here" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={stage === "member"}>
         <Stack.Screen name="index" options={{ title: "Deuce" }} />
-      </Stack>
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SessionProvider>
+        <StatusBar style="dark" />
+        <Routes />
+      </SessionProvider>
     </QueryClientProvider>
   );
 }

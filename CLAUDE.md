@@ -43,7 +43,7 @@ owns every rule.** This app has no backend of its own.
 
 ## Order of work
 
-1. Sign in with the emailed code, then onboarding.
+1. ~~Sign in with the emailed code, then onboarding.~~ Done.
 2. The games feed and a single game, with join, leave and the waiting list.
 3. Posting and editing a game, my games, the thread.
 4. Alerts, profiles, settings with account deletion and data export, reporting.
