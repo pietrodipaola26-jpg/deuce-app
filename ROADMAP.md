@@ -250,7 +250,7 @@ everything here stays invisible to real users until the founder opens it.
   even for a direct Supabase call (counts per account and window, checked in
   the functions and insert policies), keeping Upstash for sign in.
 
-### S4. Reviewer account — **Opus** — status: in review ([deuce #60](https://github.com/pietrodipaola26-jpg/deuce/pull/60), 00056)
+### S4. Reviewer account — **Opus** — status: done ([deuce #60](https://github.com/pietrodipaola26-jpg/deuce/pull/60), 00056 pushed)
 - **Built:** a sealed "Deuce demo" community with sample players and games; communities sealed from each other; the reviewer signs in in the app as `app.review@deuce.invalid` with a code the founder sets.
 - **Founder, at submission:** `select private.set_reviewer(true, '<8-10 digits>');` then put the address and code in App Store Connect's review notes. After approval: `select private.set_reviewer(false);`
 - **Repository:** deuce. **Branch:** `mobile/reviewer`, migration **00056**.
@@ -258,7 +258,7 @@ everything here stays invisible to real users until the founder opens it.
   to a sandbox community with sample games, unable to reach real members.
   Switched off by default; the founder turns it on for review only.
 
-### S5. Legal wording — **Sonnet** — status: todo
+### S5. Legal wording — **Sonnet** — status: in review (deuce `mobile/legal-wording`, with 00057; founder approves the wording)
 - **Needs:** S1 to S4. Update `src/content/legal.ts` (privacy, community rules,
   terms) for blocking, filtering, push and the app; the founder approves.
 
