@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { AddClub } from "@/components/add-club";
 import { Screen } from "@/components/screen";
 import { Chip, Field, FormError, Button, text } from "@/components/ui";
 import { LEVELS } from "@/constants/levels";
@@ -59,6 +60,7 @@ function GameForm({ initial }: { initial?: Game }) {
     initial?.sport ?? (profile?.padel_level != null ? "padel" : "tennis"),
   );
   const [venueId, setVenueId] = useState<string | null>(initial?.venue.id ?? null);
+  const [addingClub, setAddingClub] = useState(false);
   const [surface, setSurface] = useState<string | null>(initial?.surface ?? null);
   const [startsAt, setStartsAt] = useState(() => (initial ? new Date(initial.starts_at) : nextEvening()));
   const [minutes, setMinutes] = useState(initial?.minutes ?? 90);
@@ -103,6 +105,15 @@ function GameForm({ initial }: { initial?: Game }) {
     const s = v?.surfaces.filter((x) => (sport === "padel" ? x === "padel" : x !== "padel")) ?? [];
     setSurface(s.length === 1 ? s[0]! : null);
     setErrors((e) => ({ ...e, venueId: "" }));
+  }
+
+  /** The club just added: read the list again, then choose it. */
+  async function clubAdded(id: string, newSurface: string) {
+    setAddingClub(false);
+    await client.invalidateQueries({ queryKey: ["venues"] });
+    setVenueId(id);
+    setSurface(newSurface);
+    setErrors((e) => ({ ...e, venueId: "", surface: "" }));
   }
 
   function chooseLevel(v: number) {
@@ -191,6 +202,14 @@ function GameForm({ initial }: { initial?: Game }) {
           </View>
         ) : null}
         {errors.surface ? <FormError message={errors.surface} /> : null}
+        <Text style={[text.small, { marginTop: 12 }]}>
+          Not listed?{" "}
+          <Text accessibilityRole="button" style={text.link} onPress={() => setAddingClub(true)}>
+            Add the club
+          </Text>
+          .
+        </Text>
+        {addingClub ? <AddClub sport={sport} onClose={() => setAddingClub(false)} onAdded={clubAdded} /> : null}
       </Section>
 
       <Section title="When" error={errors.startsAt}>
