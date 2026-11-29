@@ -123,7 +123,7 @@ Two sessions must never write the same number. Use the one given in the task.
 - **Do:** read `phone`, `booking_url`, `contact_source` with the venue; show
   them under "Where" as the website does (tap to call, open the site).
 
-### A4. Add a club while posting — **Sonnet** — status: in progress (read-roadmap-p1)
+### A4. Add a club while posting — **Sonnet** — status: done ([app #6](https://github.com/pietrodipaola26-jpg/deuce-app/pull/6))
 - **Branch:** `app/add-club`. **Copy:** `../Deuce-repo/src/components/game/venue-picker.tsx`.
 - **Do:** "My club is not listed" in the posting form, the website's fields,
   `POST /api/mobile/venues`, then select the new club.
