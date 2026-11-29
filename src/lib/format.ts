@@ -17,6 +17,9 @@ const fullDate = new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, weekday: "lon
 export const formatFullDate = (iso: string) => fullDate.format(new Date(iso));
 const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
 
+/** "4 Dec" */
+export const formatDayMonth = (iso: string) => dayMonth.format(new Date(iso));
+
 /** "18:30" */
 export const formatTime = (iso: string) => time.format(new Date(iso));
 
