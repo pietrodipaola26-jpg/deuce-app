@@ -105,7 +105,7 @@ Two sessions must never write the same number. Use the one given in the task.
 
 ## Track A: small gaps (endpoints already exist)
 
-### A1. Feedback button — **Haiku** — status: done (PR open, see below)
+### A1. Feedback button — **Haiku** — status: done ([app #2](https://github.com/pietrodipaola26-jpg/deuce-app/pull/2))
 - **Branch:** `app/feedback`. **Copy:** `../Deuce-repo/src/components/app/feedback-button.tsx`.
 - **Do:** a "Send feedback" row in Settings and the button's place on the
   website; `POST /api/mobile/feedback` with the screen's path; the website's wording.
