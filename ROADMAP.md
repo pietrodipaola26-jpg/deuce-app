@@ -84,7 +84,7 @@ Two sessions must never write the same number. Use the one given in the task.
 
 ## Track P: push notifications
 
-### P1. Push in the app — **Sonnet** — status: todo
+### P1. Push in the app — **Sonnet** — status: in progress (read-roadmap-p1)
 - **Needs:** nothing to build; real delivery needs the Expo account.
 - **Branches:** `app/push` here; open the PR for `mobile/push` in deuce.
 - **Do:** `npx expo install expo-notifications expo-device`. After sign in,
