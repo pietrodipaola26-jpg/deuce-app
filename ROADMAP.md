@@ -78,9 +78,9 @@ Two sessions must never write the same number. Use the one given in the task.
 |---|---|---|
 | Merge deuce #54 (brings #53's endpoints to `main`) | the app working against the live site | done |
 | Approve the privacy wording in deuce #54, before merging it | P1 | done (merged with #54) |
-| Create a free Expo account, share the project id | P1 real delivery, publishing | todo |
+| Create a free Expo account, share the project id | P1 real delivery, publishing | done ([app #13](https://github.com/pietrodipaola26-jpg/deuce-app/pull/13)) |
 | Apple Developer account + EU trader declaration | L1, publishing | todo |
-| Push each migration after its pull request is merged | P1, S1 to S4 | todo |
+| Push each migration after its pull request is merged | P1, S1 to S4 | ongoing: 00052 and 00053 pushed; push secret and `private.push_config` set |
 
 ---
 
@@ -228,7 +228,8 @@ everything here stays invisible to real users until the founder opens it.
 
 ## Track S: safety and legal (all required before submission)
 
-### S1. Members blocking each other — **Opus** — status: todo
+### S1. Members blocking each other — **Opus** — status: done ([deuce #57](https://github.com/pietrodipaola26-jpg/deuce/pull/57), [app #14](https://github.com/pietrodipaola26-jpg/deuce-app/pull/14))
+- **Decided:** full separation both ways (games, profiles, messages, joining); games already shared stay, with only messages and alerts hidden; silent; moderators unaffected.
 - **Repository:** both. **Branches:** `mobile/blocking` (migration **00053**,
   tests, endpoints) and `app/blocking`. Also on the website: a Block button
   on a profile and a blocked list in settings.
@@ -236,7 +237,8 @@ everything here stays invisible to real users until the founder opens it.
   games and messages? stop joining the other's games?) and whether the other
   person can tell.
 
-### S2. Thread message filter — **Opus** — status: todo
+### S2. Thread message filter — **Opus** — status: in review (deuce `mobile/message-filter`, 00054)
+- **Built:** slurs, sexual insults and threats (English and Italian) refused in messages, game titles and notes, names and bio; phone numbers, emails, handles and messaging links refused in threads. Word list in `private.filter_words`, editable from the SQL editor.
 - **Repository:** deuce. **Branch:** `mobile/message-filter`, migration **00054**.
 - **Do:** refuse or hold obvious abuse and contact-scraping in thread messages,
   in the database so the website and the app share it; a clear sentence back.
