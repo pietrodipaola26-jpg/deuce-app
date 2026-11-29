@@ -1,0 +1,266 @@
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { router } from "expo-router";
+import { useMemo, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
+
+import { Screen } from "@/components/screen";
+import { Chip, Field, FormError, Button, text } from "@/components/ui";
+import { LEVELS } from "@/constants/levels";
+import { colors } from "@/constants/theme";
+import { api, ApiError } from "@/lib/api";
+import { formatDay, formatTime, surfaceName, toMilanInput } from "@/lib/format";
+import { useSession } from "@/lib/session";
+import { useVenues } from "@/lib/venues";
+
+/**
+ * POSTING A GAME, the website's form on one screen.
+ *
+ * Every answer a player would otherwise ask in a group chat is a field here:
+ * sport, club, time, length, level range, places, price each, whether the
+ * court is booked. "Booked" has no default, as on the website (00022): the
+ * host has to say. Indoor or outdoor is not asked; the database sets it from
+ * the club and the date (00035). The server checks everything again.
+ */
+const PROVIDES = ["Balls", "A spare racquet", "Two spare racquets", "Water", "Bibs"];
+const LENGTHS = [60, 75, 90, 120];
+
+function nextEvening(): Date {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  d.setHours(18, 0, 0, 0);
+  return d;
+}
+
+export default function NewGame() {
+  const { profile } = useSession();
+  const venues = useVenues();
+  const client = useQueryClient();
+
+  const [sport, setSport] = useState<"tennis" | "padel">(profile?.padel_level != null ? "padel" : "tennis");
+  const [venueId, setVenueId] = useState<string | null>(null);
+  const [surface, setSurface] = useState<string | null>(null);
+  const [startsAt, setStartsAt] = useState(nextEvening);
+  const [minutes, setMinutes] = useState(90);
+  const myLevel = (sport === "padel" ? profile?.padel_level : profile?.tennis_level) ?? 3;
+  const [levelMin, setLevelMin] = useState(Math.max(1, myLevel - 1));
+  const [levelMax, setLevelMax] = useState(Math.min(5, myLevel + 1));
+  const [spots, setSpots] = useState(4);
+  const [price, setPrice] = useState("");
+  const [booked, setBooked] = useState<boolean | null>(null);
+  const [title, setTitle] = useState("");
+  const [note, setNote] = useState("");
+  const [provides, setProvides] = useState<string[]>(["Balls"]);
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const clubs = useMemo(
+    () =>
+      (venues.data ?? []).filter((v) =>
+        sport === "padel" ? v.surfaces.includes("padel") : v.surfaces.some((s) => s !== "padel"),
+      ),
+    [venues.data, sport],
+  );
+  const club = clubs.find((v) => v.id === venueId);
+  const surfaces = club ? club.surfaces.filter((s) => (sport === "padel" ? s === "padel" : s !== "padel")) : [];
+
+  function chooseSport(next: "tennis" | "padel") {
+    setSport(next);
+    setVenueId(null);
+    setSurface(null);
+    if (next === "padel") setSpots(4);
+  }
+
+  function chooseClub(id: string) {
+    setVenueId(id);
+    const v = clubs.find((c) => c.id === id);
+    const s = v?.surfaces.filter((x) => (sport === "padel" ? x === "padel" : x !== "padel")) ?? [];
+    setSurface(s.length === 1 ? s[0]! : null);
+    setErrors((e) => ({ ...e, venueId: "" }));
+  }
+
+  function chooseLevel(v: number) {
+    // Tap once for the lowest level, again for the highest; a third tap starts over.
+    if (levelMin !== levelMax || v < levelMin) {
+      setLevelMin(v);
+      setLevelMax(v);
+    } else {
+      setLevelMax(v);
+    }
+  }
+
+  async function post() {
+    setFormError(null);
+    const found: Record<string, string> = {};
+    if (!venueId) found.venueId = "Choose a club.";
+    if (venueId && !surface) found.surface = "Choose the surface.";
+    if (booked === null) found.courtBooked = "Say whether the court is booked.";
+    if (!/^\d{1,3}([.,]\d{1,2})?$/.test(price.trim())) found.priceEuros = "What each player pays, like 10 or 12.50.";
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    setPending(true);
+    try {
+      const { id } = await api<{ id: string }>("POST", "/games", {
+        venueId,
+        sport,
+        surface,
+        indoor: false,
+        startsAt: toMilanInput(startsAt),
+        minutes,
+        levelMin,
+        levelMax,
+        spots,
+        priceEuros: price.trim(),
+        courtBooked: booked,
+        title,
+        note,
+        provides,
+      });
+      await client.invalidateQueries({ queryKey: ["feed"] });
+      await client.invalidateQueries({ queryKey: ["mine"] });
+      router.replace({ pathname: "/games/[id]", params: { id } });
+    } catch (e) {
+      if (e instanceof ApiError) {
+        setErrors(e.fields ?? {});
+        setFormError(e.fields ? "Check the highlighted answers." : e.message);
+      } else {
+        setFormError("We could not reach Deuce. Check your connection.");
+      }
+      setPending(false);
+    }
+  }
+
+  return (
+    <Screen footer={<Button label="Post this game" onPress={post} pending={pending} />}>
+      <Section title="Sport">
+        <View style={styles.chips}>
+          <Chip label="Padel" selected={sport === "padel"} onPress={() => chooseSport("padel")} />
+          <Chip label="Tennis" selected={sport === "tennis"} onPress={() => chooseSport("tennis")} />
+        </View>
+      </Section>
+
+      <Section title="Club" error={errors.venueId}>
+        <View style={styles.chips}>
+          {clubs.map((v) => (
+            <Chip key={v.id} label={v.name} selected={venueId === v.id} onPress={() => chooseClub(v.id)} />
+          ))}
+        </View>
+        {club?.travel ? <Text style={[text.small, { marginTop: 8 }]}>{club.travel}</Text> : null}
+        {surfaces.length > 1 ? (
+          <View style={[styles.chips, { marginTop: 12 }]}>
+            {surfaces.map((s) => (
+              <Chip key={s} label={surfaceName[s] ?? s} selected={surface === s} onPress={() => setSurface(s)} />
+            ))}
+          </View>
+        ) : null}
+        {errors.surface ? <FormError message={errors.surface} /> : null}
+      </Section>
+
+      <Section title="When" error={errors.startsAt}>
+        <Text style={styles.when}>
+          {formatDay(startsAt.toISOString())} at {formatTime(startsAt.toISOString())}
+        </Text>
+        <DateTimePicker
+          value={startsAt}
+          mode="datetime"
+          display="inline"
+          minimumDate={new Date()}
+          minuteInterval={15}
+          accentColor={colors.courtText}
+          onChange={(_e, d) => d && setStartsAt(d)}
+        />
+        <View style={[styles.chips, { marginTop: 8 }]}>
+          {LENGTHS.map((m) => (
+            <Chip key={m} label={`${m} min`} selected={minutes === m} onPress={() => setMinutes(m)} />
+          ))}
+        </View>
+      </Section>
+
+      <Section title="Level" hint="Tap the lowest level, then the highest.">
+        <View style={styles.chips}>
+          {LEVELS.map((l) => (
+            <Chip
+              key={l.value}
+              label={`${l.value} ${l.name}`}
+              selected={l.value >= levelMin && l.value <= levelMax}
+              onPress={() => chooseLevel(l.value)}
+            />
+          ))}
+        </View>
+      </Section>
+
+      {sport === "tennis" ? (
+        <Section title="Players">
+          <View style={styles.chips}>
+            <Chip label="Singles, 2" selected={spots === 2} onPress={() => setSpots(2)} />
+            <Chip label="Doubles, 4" selected={spots === 4} onPress={() => setSpots(4)} />
+          </View>
+        </Section>
+      ) : null}
+
+      <Field
+        label="What each player pays, in euros"
+        value={price}
+        onChangeText={(v) => (setPrice(v), setErrors((e) => ({ ...e, priceEuros: "" })))}
+        placeholder="10"
+        keyboardType="decimal-pad"
+        error={errors.priceEuros}
+      />
+
+      <Section title="Is the court booked?" error={errors.courtBooked} hint="Players may be less likely to join if the court is not booked yet.">
+        <View style={styles.chips}>
+          <Chip label="Yes, booked" selected={booked === true} onPress={() => (setBooked(true), setErrors((e) => ({ ...e, courtBooked: "" })))} />
+          <Chip label="Once it fills" selected={booked === false} onPress={() => (setBooked(false), setErrors((e) => ({ ...e, courtBooked: "" })))} />
+        </View>
+      </Section>
+
+      <Section title="You bring">
+        <View style={styles.chips}>
+          {PROVIDES.map((p) => (
+            <Chip
+              key={p}
+              label={p}
+              selected={provides.includes(p)}
+              onPress={() => setProvides((all) => (all.includes(p) ? all.filter((x) => x !== p) : [...all, p]))}
+            />
+          ))}
+        </View>
+      </Section>
+
+      <Field label="Title" optional value={title} onChangeText={setTitle} placeholder="Thursday padel" maxLength={60} error={errors.title} />
+      <Field
+        label="A note for players"
+        optional
+        value={note}
+        onChangeText={setNote}
+        placeholder="Meet at the desk ten minutes before."
+        multiline
+        maxLength={400}
+        style={{ minHeight: 88, paddingTop: 14, textAlignVertical: "top" }}
+        error={errors.note}
+      />
+      <FormError message={formError} />
+    </Screen>
+  );
+}
+
+function Section({ title, hint, error, children }: { title: string; hint?: string; error?: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {hint ? <Text style={[text.small, { marginBottom: 10 }]}>{hint}</Text> : null}
+      {children}
+      {error ? <FormError message={error} /> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { marginBottom: 24 },
+  sectionTitle: { fontSize: 16, fontWeight: "700", color: colors.ink, marginBottom: 10 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  when: { fontSize: 17, fontWeight: "600", color: colors.courtText, marginBottom: 4 },
+});

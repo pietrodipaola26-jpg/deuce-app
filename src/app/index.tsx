@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Link, Stack } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
@@ -38,6 +38,13 @@ export default function Feed() {
       <Stack.Screen
         options={{
           title: "Games",
+          headerLeft: () => (
+            <Link href="/my-games" asChild>
+              <Pressable accessibilityRole="button" hitSlop={12}>
+                <Text style={styles.headerLink}>My games</Text>
+              </Pressable>
+            </Link>
+          ),
           headerRight: () => (
             <Pressable accessibilityRole="button" onPress={signOut} hitSlop={12}>
               <Text style={styles.headerLink}>Sign out</Text>
@@ -91,13 +98,33 @@ export default function Feed() {
           )
         }
       />
+      <View style={styles.fab}>
+        <Link href="/games/new" asChild>
+          <Pressable accessibilityRole="button" accessibilityLabel="Post a game" style={styles.fabButton}>
+            <Text style={styles.fabText}>Post a game</Text>
+          </Pressable>
+        </Link>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
-  list: { padding: 16, paddingBottom: 40 },
+  list: { padding: 16, paddingBottom: 120 },
+  fab: { position: "absolute", left: 16, right: 16, bottom: 32 },
+  fabButton: {
+    minHeight: 54,
+    borderRadius: 999,
+    backgroundColor: colors.court,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  fabText: { fontSize: 17, fontWeight: "700", color: colors.ink },
   filters: { gap: 10, marginBottom: 16 },
   chips: { flexDirection: "row", gap: 8 },
   headerLink: { fontSize: 16, color: colors.courtText, fontWeight: "500" },

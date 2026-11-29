@@ -123,3 +123,29 @@ export function useSeatAction(id: string) {
     },
   });
 }
+
+/**
+ * The member's own games: the coming ones soonest first, then the last month,
+ * newest first. The website's listMyGames, simplified for a phone.
+ */
+export function useMyGames(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["mine", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data: seats, error } = await supabase.from("game_players").select("game_id").eq("player_id", userId!);
+      if (error) throw new Error("We could not load your games.");
+      const ids = (seats ?? []).map((s) => s.game_id);
+      if (ids.length === 0) return { coming: [] as Game[], past: [] as Game[] };
+
+      const now = new Date().toISOString();
+      const monthAgo = new Date(Date.now() - 30 * 86_400_000).toISOString();
+      const [coming, past] = await Promise.all([
+        gameQuery().in("id", ids).gte("starts_at", now).order("starts_at", { ascending: true }),
+        gameQuery().in("id", ids).lt("starts_at", now).gte("starts_at", monthAgo).order("starts_at", { ascending: false }),
+      ]);
+      if (coming.error || past.error) throw new Error("We could not load your games.");
+      return { coming: coming.data ?? [], past: past.data ?? [] };
+    },
+  });
+}

@@ -56,3 +56,23 @@ export const surfaceName: Record<string, string> = {
   grass: "Grass",
   padel: "Padel turf",
 };
+
+/**
+ * A date as Milan wall-clock "YYYY-MM-DDTHH:mm", the shape the API reads
+ * startsAt in (the website's date field sends the same). Built from Milan's
+ * calendar, so a phone set to another zone still posts the time it shows.
+ */
+export function toMilanInput(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  const hour = get("hour") === "24" ? "00" : get("hour");
+  return `${get("year")}-${get("month")}-${get("day")}T${hour}:${get("minute")}`;
+}

@@ -50,7 +50,10 @@ function Routes() {
       </Stack.Protected>
       <Stack.Protected guard={stage === "member"}>
         <Stack.Screen name="index" options={{ title: "Games" }} />
-        <Stack.Screen name="games/[id]" options={{ title: "" }} />
+        <Stack.Screen name="games/[id]/index" options={{ title: "" }} />
+        <Stack.Screen name="games/[id]/thread" options={{ title: "Thread" }} />
+        <Stack.Screen name="games/new" options={{ title: "Post a game", presentation: "modal" }} />
+        <Stack.Screen name="my-games" options={{ title: "My games" }} />
       </Stack.Protected>
     </Stack>
   );

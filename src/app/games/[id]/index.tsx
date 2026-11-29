@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -108,6 +108,15 @@ export default function GameScreen() {
             <Text style={styles.sectionTitle}>The host brings</Text>
             <Text style={text.body}>{g.provides.join(", ")}</Text>
           </View>
+        ) : null}
+
+        {seated && !cancelled ? (
+          <Link href={{ pathname: "/games/[id]/thread", params: { id: g.id } }} asChild>
+            <Pressable accessibilityRole="button" style={styles.threadLink}>
+              <Text style={styles.threadTitle}>Game thread</Text>
+              <Text style={text.small}>Entrance, balls, who is running late. Only the players see it.</Text>
+            </Pressable>
+          </Link>
         ) : null}
 
         <View style={styles.section}>
@@ -327,6 +336,14 @@ const styles = StyleSheet.create({
     borderTopColor: "#dfe6e1",
     backgroundColor: colors.paper,
   },
+  threadLink: {
+    marginTop: 24,
+    backgroundColor: colors.courtWash,
+    borderRadius: 18,
+    padding: 16,
+    gap: 4,
+  },
+  threadTitle: { fontSize: 17, fontWeight: "700", color: colors.ink },
   inText: { fontSize: 16, fontWeight: "600", color: colors.courtText, textAlign: "center", marginBottom: 4 },
   door: { marginTop: 6, textAlign: "center", fontSize: 14, color: colors.inkFaint, textDecorationLine: "underline" },
 });

@@ -11,7 +11,20 @@ import type { Game } from "@/lib/games";
  */
 export function GameCard({ game, mine }: { game: Game; mine: boolean }) {
   const left = game.spots - game.taken;
-  const full = game.status === "full" || left <= 0;
+  const cancelled = game.status === "cancelled";
+  const full = !cancelled && (game.status === "full" || left <= 0);
+  const big = cancelled ? "Off" : full ? "Full" : String(left);
+  const small = cancelled
+    ? "cancelled"
+    : full
+      ? mine
+        ? "you're in"
+        : game.waiting > 0
+          ? `${game.waiting} waiting`
+          : "waitlist"
+      : left === 1
+        ? "place"
+        : "places";
 
   return (
     <Link href={{ pathname: "/games/[id]", params: { id: game.id } }} asChild>
@@ -38,11 +51,9 @@ export function GameCard({ game, mine }: { game: Game; mine: boolean }) {
             {formatLevels(game.level_min, game.level_max)} · {formatPrice(game.price_cents)} · {game.minutes} min
           </Text>
         </View>
-        <View style={[styles.places, full ? styles.placesFull : null]}>
-          <Text style={[styles.placesNumber, full ? styles.placesTextFull : null]}>{full ? "Full" : left}</Text>
-          <Text style={[styles.placesLabel, full ? styles.placesTextFull : null]}>
-            {full ? (game.waiting > 0 ? `${game.waiting} waiting` : "waitlist") : left === 1 ? "place" : "places"}
-          </Text>
+        <View style={[styles.places, full || cancelled ? styles.placesFull : null]}>
+          <Text style={[styles.placesNumber, full || cancelled ? styles.placesTextFull : null]}>{big}</Text>
+          <Text style={[styles.placesLabel, full || cancelled ? styles.placesTextFull : null]}>{small}</Text>
         </View>
         </View>
       </Pressable>
