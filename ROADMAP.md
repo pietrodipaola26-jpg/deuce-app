@@ -152,17 +152,17 @@ Two sessions must never write the same number. Use the one given in the task.
   organisations" is absent until O2 (which also adds the Events tab or link).
   The "did it happen?" and "rate" alerts are H5.
 
-### H2. Feed filters — **Sonnet** — status: todo
+### H2. Feed filters — **Sonnet** — status: in progress (H1 Home screen)
 - **Needs:** H1. **Branch:** `app/feed-filters`.
 - **Copy:** `../Deuce-repo/src/app/(app)/games/page.tsx` and `listUpcomingGames`.
 - **Do:** day (the next 7 days), time of day, open games only, alongside sport and level.
 
-### H3. Report page — **Sonnet** — status: todo
+### H3. Report page — **Sonnet** — status: in progress (H1 Home screen)
 - **Branch:** `app/report-page`. **Copy:** `../Deuce-repo/src/app/(app)/report/page.tsx`.
 - **Do:** people you have played with (`listPeopleIHavePlayedWith`), each
   reportable; the reports you filed and their outcome (`listMyReports`).
 
-### H4. Look and feel — **Sonnet** — status: todo
+### H4. Look and feel — **Sonnet** — status: in progress (H1 Home screen)
 - **Branch:** `app/design`. **Needs:** best after H1.
 - **Do:** the website's fonts (Archivo for headings and numbers, Figtree for
   text, `expo-font`), its icons (`src/components/brand/icons.tsx`, as SVG),
