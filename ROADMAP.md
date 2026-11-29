@@ -111,7 +111,7 @@ Two sessions must never write the same number. Use the one given in the task.
 - **Do:** a "Send feedback" row in Settings and the button's place on the
   website; `POST /api/mobile/feedback` with the screen's path; the website's wording.
 
-### A2. Host removes a player — **Haiku** — status: done (PR open, see below)
+### A2. Host removes a player — **Haiku** — status: done ([app #3](https://github.com/pietrodipaola26-jpg/deuce-app/pull/3))
 - **Branch:** `app/remove-player`. **Copy:** `RemovePlayerControl` in
   `../Deuce-repo/src/app/(app)/games/[id]/game-actions.tsx`.
 - **Do:** on the game screen, for the host before the start, "Remove" next to
