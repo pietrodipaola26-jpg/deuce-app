@@ -169,7 +169,7 @@ Two sessions must never write the same number. Use the one given in the task.
   avatar tints (`profiles.tint`), the level meter, then every screen's wording
   checked against the website.
 
-### H5. Game alerts on opening the app — **Sonnet** — status: done (PRLINK, [deuce #55](https://github.com/pietrodipaola26-jpg/deuce/pull/55))
+### H5. Game alerts on opening the app — **Sonnet** — status: done ([app #8](https://github.com/pietrodipaola26-jpg/deuce-app/pull/8), [deuce #55](https://github.com/pietrodipaola26-jpg/deuce/pull/55))
 - **Branches:** `app/nudges` here, `mobile/nudges` in deuce.
 - **Do:** `POST /api/mobile/notifications/collect` (`collect_game_nudges`, as
   the website's member layout does), called when the app opens or returns, then
