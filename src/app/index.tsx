@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Tex
 import { GameCard } from "@/components/game-card";
 import { Chip, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
+import { useAlerts } from "@/lib/alerts";
 import { useFeed, type FeedFilters } from "@/lib/games";
 import { useSession } from "@/lib/session";
 
@@ -18,7 +19,9 @@ type SportFilter = "all" | "tennis" | "padel";
  * to read again.
  */
 export default function Feed() {
-  const { profile, signOut } = useSession();
+  const { profile } = useSession();
+  const alerts = useAlerts(profile?.id);
+  const unread = (alerts.data ?? []).filter((a) => !a.read_at).length;
   const [sport, setSport] = useState<SportFilter>("all");
   const [fitsMe, setFitsMe] = useState(true);
 
@@ -46,9 +49,18 @@ export default function Feed() {
             </Link>
           ),
           headerRight: () => (
-            <Pressable accessibilityRole="button" onPress={signOut} hitSlop={12}>
-              <Text style={styles.headerLink}>Sign out</Text>
-            </Pressable>
+            <View style={styles.headerRow}>
+              <Link href="/alerts" asChild>
+                <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Alerts, ${unread} new` : "Alerts"} hitSlop={8}>
+                  <Text style={styles.headerLink}>Alerts{unread ? ` · ${unread}` : ""}</Text>
+                </Pressable>
+              </Link>
+              <Link href="/settings" asChild>
+                <Pressable accessibilityRole="button" hitSlop={8}>
+                  <Text style={styles.headerLink}>Me</Text>
+                </Pressable>
+              </Link>
+            </View>
           ),
         }}
       />
@@ -127,6 +139,7 @@ const styles = StyleSheet.create({
   fabText: { fontSize: 17, fontWeight: "700", color: colors.ink },
   filters: { gap: 10, marginBottom: 16 },
   chips: { flexDirection: "row", gap: 8 },
+  headerRow: { flexDirection: "row", gap: 16 },
   headerLink: { fontSize: 16, color: colors.courtText, fontWeight: "500" },
   empty: { textAlign: "center", marginTop: 40 },
   emptyBox: { alignItems: "center", gap: 8, marginTop: 48, paddingHorizontal: 24 },

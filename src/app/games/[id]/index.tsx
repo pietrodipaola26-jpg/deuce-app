@@ -125,7 +125,8 @@ export default function GameScreen() {
             {g.waiting > 0 ? ` · ${g.waiting} waiting` : ""}
           </Text>
           {[...g.players].sort((a, b) => Number(b.is_host) - Number(a.is_host)).map((p) => (
-            <View key={p.player_id} style={styles.player}>
+            <Link key={p.player_id} href={{ pathname: "/players/[id]", params: { id: p.player_id, gameId: g.id } }} asChild>
+            <Pressable accessibilityRole="button" style={styles.player}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>
                   {(p.profile.first_name?.[0] ?? "") + (p.profile.last_name?.[0] ?? "")}
@@ -136,7 +137,8 @@ export default function GameScreen() {
                 {p.player_id === profile?.id ? " (you)" : ""}
               </Text>
               {p.is_host ? <Text style={styles.hostTag}>Host</Text> : null}
-            </View>
+            </Pressable>
+            </Link>
           ))}
           {Array.from({ length: Math.max(0, left) }).map((_, i) => (
             <View key={`open-${i}`} style={styles.player}>

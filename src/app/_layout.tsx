@@ -54,6 +54,11 @@ function Routes() {
         <Stack.Screen name="games/[id]/thread" options={{ title: "Thread" }} />
         <Stack.Screen name="games/new" options={{ title: "Post a game", presentation: "modal" }} />
         <Stack.Screen name="my-games" options={{ title: "My games" }} />
+        <Stack.Screen name="alerts" options={{ title: "Alerts" }} />
+        <Stack.Screen name="settings" options={{ title: "Settings" }} />
+        <Stack.Screen name="profile" options={{ title: "Your profile", presentation: "modal" }} />
+        <Stack.Screen name="players/[id]" options={{ title: "" }} />
+        <Stack.Screen name="report" options={{ title: "Report", presentation: "modal" }} />
       </Stack.Protected>
     </Stack>
   );

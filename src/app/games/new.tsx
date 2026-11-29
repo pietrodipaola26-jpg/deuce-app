@@ -170,7 +170,7 @@ export default function NewGame() {
           minimumDate={new Date()}
           minuteInterval={15}
           accentColor={colors.courtText}
-          onChange={(_e, d) => d && setStartsAt(d)}
+          onValueChange={(_e, d) => setStartsAt(d)}
         />
         <View style={[styles.chips, { marginTop: 8 }]}>
           {LENGTHS.map((m) => (
