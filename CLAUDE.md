@@ -43,6 +43,10 @@ owns every rule.** This app has no backend of its own.
 
 ## Order of work
 
+**The live plan is `ROADMAP.md`:** tracks, tasks, branches, reserved migration
+numbers and status, built so several sessions can work at once. The list below
+is the history.
+
 1. ~~Sign in with the emailed code, then onboarding.~~ Done.
 2. ~~The games feed and a single game, with join, leave and the waiting list.~~ Done.
 3. ~~Posting and editing a game, my games, the thread.~~ Done.
