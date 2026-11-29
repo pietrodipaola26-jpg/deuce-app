@@ -13,9 +13,9 @@ import { supabase } from "@/lib/supabase";
 const GAME_SELECT = `
   id, host_id, sport, surface, indoor, starts_at, minutes,
   level_min, level_max, spots, taken, waiting, price_cents, court_booked, title, note, provides,
-  status, cancelled_at, cancelled_reason,
+  status, cancelled_at, cancelled_reason, filled_at, completed_at, not_played_at,
   venue:venues!inner ( id, name, area, address, travel, phone, booking_url ),
-  players:game_players ( player_id, is_host,
+  players:game_players ( player_id, is_host, attendance,
     profile:profiles!inner ( id, first_name, last_name, tennis_level, padel_level ) )
 ` as const;
 
@@ -146,6 +146,49 @@ export function useMyGames(userId: string | undefined) {
       ]);
       if (coming.error || past.error) throw new Error("We could not load your games.");
       return { coming: coming.data ?? [], past: past.data ?? [] };
+    },
+  });
+}
+
+/** "Did this game happen?": how many have answered, and the member's own answer. */
+export function useAnswerSummary(id: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["answers", id],
+    enabled: !!id && enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("game_answer_summary", { p_game_id: id! });
+      if (error || !data?.[0]) return null;
+      const r = data[0];
+      return { seated: r.seated, yes: r.yes, no: r.no, mine: (r.mine ?? null) as boolean | null };
+    },
+  });
+}
+
+/** The ratings the member has already given in this game (they are final). */
+export function useMyRatings(id: string | undefined, userId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["my-ratings", id],
+    enabled: !!id && !!userId && enabled,
+    queryFn: async () => {
+      const { data } = await supabase.from("ratings").select("ratee_id, stars, signal").eq("game_id", id!).eq("rater_id", userId!);
+      return data ?? [];
+    },
+  });
+}
+
+/** The member's own attendance marks for the others in this game. */
+export function useMyAttendanceMarks(id: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["marks", id],
+    enabled: !!id && enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("my_attendance_marks", { p_game_id: id! });
+      if (error) return new Map<string, "played" | "no_show">();
+      return new Map(
+        (data ?? [])
+          .filter((r): r is { subject_id: string; state: "played" | "no_show" } => r.state === "played" || r.state === "no_show")
+          .map((r) => [r.subject_id, r.state]),
+      );
     },
   });
 }

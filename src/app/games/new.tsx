@@ -1,7 +1,7 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { router } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Screen } from "@/components/screen";
@@ -10,6 +10,7 @@ import { LEVELS } from "@/constants/levels";
 import { colors } from "@/constants/theme";
 import { api, ApiError } from "@/lib/api";
 import { formatDay, formatTime, surfaceName, toMilanInput } from "@/lib/format";
+import { useGame, type Game } from "@/lib/games";
 import { useSession } from "@/lib/session";
 import { useVenues } from "@/lib/venues";
 
@@ -32,25 +33,48 @@ function nextEvening(): Date {
   return d;
 }
 
-export default function NewGame() {
+/**
+ * One form for posting and for editing. Opened with ?edit=<id> it starts from
+ * that game and saves through PATCH /games/:id, where update_game() decides
+ * what may still change once players have joined.
+ */
+export default function GameFormScreen() {
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const existing = useGame(edit);
+  if (edit && existing.isPending) return <ActivityIndicator style={{ marginTop: 60 }} color={colors.inkFaint} />;
+  return (
+    <>
+      <Stack.Screen options={{ title: edit ? "Edit the game" : "Post a game" }} />
+      <GameForm initial={edit ? (existing.data ?? undefined) : undefined} />
+    </>
+  );
+}
+
+function GameForm({ initial }: { initial?: Game }) {
   const { profile } = useSession();
   const venues = useVenues();
   const client = useQueryClient();
 
-  const [sport, setSport] = useState<"tennis" | "padel">(profile?.padel_level != null ? "padel" : "tennis");
-  const [venueId, setVenueId] = useState<string | null>(null);
-  const [surface, setSurface] = useState<string | null>(null);
-  const [startsAt, setStartsAt] = useState(nextEvening);
-  const [minutes, setMinutes] = useState(90);
+  const [sport, setSport] = useState<"tennis" | "padel">(
+    initial?.sport ?? (profile?.padel_level != null ? "padel" : "tennis"),
+  );
+  const [venueId, setVenueId] = useState<string | null>(initial?.venue.id ?? null);
+  const [surface, setSurface] = useState<string | null>(initial?.surface ?? null);
+  const [startsAt, setStartsAt] = useState(() => (initial ? new Date(initial.starts_at) : nextEvening()));
+  const [minutes, setMinutes] = useState(initial?.minutes ?? 90);
   const myLevel = (sport === "padel" ? profile?.padel_level : profile?.tennis_level) ?? 3;
-  const [levelMin, setLevelMin] = useState(Math.max(1, myLevel - 1));
-  const [levelMax, setLevelMax] = useState(Math.min(5, myLevel + 1));
-  const [spots, setSpots] = useState(4);
-  const [price, setPrice] = useState("");
-  const [booked, setBooked] = useState<boolean | null>(null);
-  const [title, setTitle] = useState("");
-  const [note, setNote] = useState("");
-  const [provides, setProvides] = useState<string[]>(["Balls"]);
+  const [levelMin, setLevelMin] = useState(initial?.level_min ?? Math.max(1, myLevel - 1));
+  const [levelMax, setLevelMax] = useState(initial?.level_max ?? Math.min(5, myLevel + 1));
+  const [spots, setSpots] = useState(initial?.spots ?? 4);
+  const [price, setPrice] = useState(() => {
+    if (!initial) return "";
+    const e = initial.price_cents / 100;
+    return Number.isInteger(e) ? String(e) : e.toFixed(2);
+  });
+  const [booked, setBooked] = useState<boolean | null>(initial ? initial.court_booked : null);
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [note, setNote] = useState(initial?.note ?? "");
+  const [provides, setProvides] = useState<string[]>(initial?.provides ?? ["Balls"]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -103,7 +127,7 @@ export default function NewGame() {
 
     setPending(true);
     try {
-      const { id } = await api<{ id: string }>("POST", "/games", {
+      const body = {
         venueId,
         sport,
         surface,
@@ -118,10 +142,19 @@ export default function NewGame() {
         title,
         note,
         provides,
-      });
+      };
+      let id: string;
+      if (initial) {
+        await api("PATCH", `/games/${initial.id}`, body);
+        id = initial.id;
+        await client.invalidateQueries({ queryKey: ["game", id] });
+      } else {
+        id = (await api<{ id: string }>("POST", "/games", body)).id;
+      }
       await client.invalidateQueries({ queryKey: ["feed"] });
       await client.invalidateQueries({ queryKey: ["mine"] });
-      router.replace({ pathname: "/games/[id]", params: { id } });
+      if (initial) router.back();
+      else router.replace({ pathname: "/games/[id]", params: { id } });
     } catch (e) {
       if (e instanceof ApiError) {
         setErrors(e.fields ?? {});
@@ -134,11 +167,12 @@ export default function NewGame() {
   }
 
   return (
-    <Screen footer={<Button label="Post this game" onPress={post} pending={pending} />}>
+    <Screen footer={<Button label={initial ? "Save the changes" : "Post this game"} onPress={post} pending={pending} />}>
       <Section title="Sport">
         <View style={styles.chips}>
-          <Chip label="Padel" selected={sport === "padel"} onPress={() => chooseSport("padel")} />
-          <Chip label="Tennis" selected={sport === "tennis"} onPress={() => chooseSport("tennis")} />
+          {/* The sport cannot change once posted: update_game() keeps it. */}
+          {!initial || sport === "padel" ? <Chip label="Padel" selected={sport === "padel"} onPress={() => !initial && chooseSport("padel")} /> : null}
+          {!initial || sport === "tennis" ? <Chip label="Tennis" selected={sport === "tennis"} onPress={() => !initial && chooseSport("tennis")} /> : null}
         </View>
       </Section>
 

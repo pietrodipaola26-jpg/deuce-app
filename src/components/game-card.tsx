@@ -2,7 +2,7 @@ import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/constants/theme";
-import { formatDay, formatLevels, formatPrice, formatTime } from "@/lib/format";
+import { formatDay, formatLevels, formatPrice, formatTime, hasStarted } from "@/lib/format";
 import type { Game } from "@/lib/games";
 
 /**
@@ -12,11 +12,16 @@ import type { Game } from "@/lib/games";
 export function GameCard({ game, mine }: { game: Game; mine: boolean }) {
   const left = game.spots - game.taken;
   const cancelled = game.status === "cancelled";
-  const full = !cancelled && (game.status === "full" || left <= 0);
-  const big = cancelled ? "Off" : full ? "Full" : String(left);
+  const over = !cancelled && hasStarted(game.starts_at);
+  const full = !cancelled && !over && (game.status === "full" || left <= 0);
+  const big = cancelled ? "Off" : over ? "Done" : full ? "Full" : String(left);
   const small = cancelled
     ? "cancelled"
-    : full
+    : over
+      ? game.completed_at
+        ? "played"
+        : "finished"
+      : full
       ? mine
         ? "you're in"
         : game.waiting > 0
@@ -51,9 +56,9 @@ export function GameCard({ game, mine }: { game: Game; mine: boolean }) {
             {formatLevels(game.level_min, game.level_max)} · {formatPrice(game.price_cents)} · {game.minutes} min
           </Text>
         </View>
-        <View style={[styles.places, full || cancelled ? styles.placesFull : null]}>
-          <Text style={[styles.placesNumber, full || cancelled ? styles.placesTextFull : null]}>{big}</Text>
-          <Text style={[styles.placesLabel, full || cancelled ? styles.placesTextFull : null]}>{small}</Text>
+        <View style={[styles.places, full || cancelled || over ? styles.placesFull : null]}>
+          <Text style={[styles.placesNumber, full || cancelled || over ? styles.placesTextFull : null]}>{big}</Text>
+          <Text style={[styles.placesLabel, full || cancelled || over ? styles.placesTextFull : null]}>{small}</Text>
         </View>
         </View>
       </Pressable>

@@ -76,3 +76,8 @@ export function toMilanInput(date: Date): string {
   const hour = get("hour") === "24" ? "00" : get("hour");
   return `${get("year")}-${get("month")}-${get("day")}T${hour}:${get("minute")}`;
 }
+
+/** True once the game's start time has passed. */
+export function hasStarted(iso: string): boolean {
+  return new Date(iso).getTime() < Date.now();
+}

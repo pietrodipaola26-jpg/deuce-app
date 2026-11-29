@@ -45,8 +45,9 @@ owns every rule.** This app has no backend of its own.
 
 1. ~~Sign in with the emailed code, then onboarding.~~ Done.
 2. ~~The games feed and a single game, with join, leave and the waiting list.~~ Done.
-3. ~~Posting a game, my games, the thread.~~ Done. Editing a posted game is still to do.
+3. ~~Posting and editing a game, my games, the thread.~~ Done.
 4. ~~Alerts, profiles, settings with account deletion and data export, reporting.~~ Done.
+   ~~After the game: did it happen, ratings, who turned up.~~ Done.
 5. Push notifications and game links that open the app (needs new server work).
 6. App Store: icon, screenshots, privacy declarations, a reviewer account.
 

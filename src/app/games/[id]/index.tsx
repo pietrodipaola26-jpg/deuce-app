@@ -1,8 +1,9 @@
-import { Link, Stack, useLocalSearchParams } from "expo-router";
+import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AfterGame, AttendanceButtons } from "@/components/after-game";
 import { Button, FormError, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
 import { ApiError } from "@/lib/api";
@@ -15,7 +16,8 @@ import {
   startsWithin,
   surfaceName,
 } from "@/lib/format";
-import { useGame, useSeatAction, useWaitlistPosition } from "@/lib/games";
+import { useGame, useMyAttendanceMarks, useSeatAction, useWaitlistPosition } from "@/lib/games";
+import { canMarkAttendance, gameState } from "@/lib/lifecycle";
 import { useSession } from "@/lib/session";
 
 /**
@@ -35,6 +37,9 @@ export default function GameScreen() {
   const host = !!me?.is_host || g?.host_id === profile?.id;
   const full = !!g && (g.status === "full" || g.taken >= g.spots);
   const position = useWaitlistPosition(id, !!g && !seated && full);
+  const state = g ? gameState(g) : null;
+  const marking = !!g && seated && canMarkAttendance(g);
+  const marks = useMyAttendanceMarks(id, marking);
 
   if (game.isPending) {
     return <ActivityIndicator style={{ marginTop: 60 }} color={colors.inkFaint} />;
@@ -136,20 +141,34 @@ export default function GameScreen() {
                 {playerName(p.profile)}
                 {p.player_id === profile?.id ? " (you)" : ""}
               </Text>
-              {p.is_host ? <Text style={styles.hostTag}>Host</Text> : null}
+              {marking && p.player_id !== profile?.id ? (
+                <AttendanceButtons gameId={g.id} playerId={p.player_id} mine={marks.data?.get(p.player_id) ?? null} />
+              ) : p.is_host ? (
+                <Text style={styles.hostTag}>Host</Text>
+              ) : null}
             </Pressable>
             </Link>
           ))}
-          {Array.from({ length: Math.max(0, left) }).map((_, i) => (
+          {marking ? (
+            <Text style={[text.small, { marginTop: 8 }]}>
+              Say who turned up, too. Anybody who played can answer, a no-show only counts when two of you agree, and
+              reliability on Deuce depends on it. You have a week.
+            </Text>
+          ) : null}
+          {state === "open" || state === "full" ? Array.from({ length: Math.max(0, left) }).map((_, i) => (
             <View key={`open-${i}`} style={styles.player}>
               <View style={[styles.avatar, styles.avatarOpen]} />
               <Text style={[styles.playerName, { color: colors.inkFaint }]}>Open place</Text>
             </View>
-          ))}
+          )) : null}
         </View>
+
+        {seated && state && !["open", "full", "playing", "cancelled"].includes(state) ? (
+          <AfterGame game={g} state={state} userId={profile!.id} />
+        ) : null}
       </ScrollView>
 
-      {!cancelled ? (
+      {state === "open" || state === "full" ? (
         <View style={styles.footer}>
           <Actions
             gameId={g.id}
@@ -207,6 +226,7 @@ function Actions({ gameId, seated, host, full, startsSoon, position, waiting }: 
       <>
         <FormError message={error} />
         <Text style={[text.small, { marginBottom: 8 }]}>You are hosting this game.</Text>
+        <Button label="Edit the game" onPress={() => router.push({ pathname: "/games/new", params: { edit: gameId } })} />
         <Button
           variant="quiet"
           label="Cancel this game"
