@@ -1,7 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AfterGame, AttendanceButtons } from "@/components/after-game";
@@ -10,6 +21,7 @@ import { colors } from "@/constants/theme";
 import { api, ApiError } from "@/lib/api";
 import {
   formatDay,
+  formatFullDate,
   formatLevels,
   formatPrice,
   formatTime,
@@ -85,6 +97,10 @@ export default function GameScreen() {
           <Fact label="Length" value={`${g.minutes} min`} />
           <Fact label="Court" value={`${surfaceName[g.surface] ?? g.surface}, ${g.indoor ? "indoor" : "outdoor"}`} />
           <Fact label="Booked" value={g.court_booked ? "Yes, the host has booked it" : "Once the game fills"} />
+        </View>
+
+        <View style={{ marginTop: 16 }}>
+          <Button variant="quiet" label="Share this game" onPress={() => shareGame(g)} />
         </View>
 
         <View style={styles.section}>
@@ -190,6 +206,30 @@ export default function GameScreen() {
       ) : null}
     </SafeAreaView>
   );
+}
+
+/**
+ * The iOS share sheet with the shared link and the same wording the website
+ * shows under it. The club is left out, as it is for anyone without an account.
+ */
+function shareGame(g: {
+  id: string;
+  title: string | null;
+  starts_at: string;
+  sport: string;
+  level_min: number;
+  level_max: number;
+  spots: number;
+  taken: number;
+  price_cents: number;
+  venue: { area: string };
+}) {
+  const heading = g.title ?? `${g.sport === "padel" ? "Padel" : "Tennis"} at ${formatTime(g.starts_at)}`;
+  const level = g.level_min === g.level_max ? `Level ${g.level_min}` : `Level ${g.level_min} to ${g.level_max}`;
+  const left = g.spots - g.taken;
+  const seats = left > 0 ? `${left} of ${g.spots} seats free` : "Full";
+  const description = `${formatFullDate(g.starts_at)}, ${formatTime(g.starts_at)}. ${level}, ${g.venue.area}, ${formatPrice(g.price_cents)}. ${seats}. For Bocconi students.`;
+  Share.share({ message: `${heading} · Deuce\n${description}`, url: `https://deucematch.uk/games/${g.id}` }).catch(() => {});
 }
 
 /**

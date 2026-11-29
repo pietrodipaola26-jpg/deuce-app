@@ -128,7 +128,7 @@ Two sessions must never write the same number. Use the one given in the task.
 - **Do:** "My club is not listed" in the posting form, the website's fields,
   `POST /api/mobile/venues`, then select the new club.
 
-### A5. Share a game — **Haiku** — status: todo
+### A5. Share a game — **Haiku** — status: done ([app #5](https://github.com/pietrodipaola26-jpg/deuce-app/pull/5))
 - **Branch:** `app/share`. **Do:** a Share button on the game screen opening
   the iOS share sheet with `https://deucematch.uk/games/<id>` and the
   website's share text (see `src/app/(site)/preview`).
