@@ -152,7 +152,7 @@ Two sessions must never write the same number. Use the one given in the task.
   organisations" is absent until O2 (which also adds the Events tab or link).
   The "did it happen?" and "rate" alerts are H5.
 
-### H2. Feed filters — **Sonnet** — status: in progress (H1 Home screen)
+### H2. Feed filters — **Sonnet** — status: done ([app #10](https://github.com/pietrodipaola26-jpg/deuce-app/pull/10))
 - **Needs:** H1. **Branch:** `app/feed-filters`.
 - **Copy:** `../Deuce-repo/src/app/(app)/games/page.tsx` and `listUpcomingGames`.
 - **Do:** day (the next 7 days), time of day, open games only, alongside sport and level.
