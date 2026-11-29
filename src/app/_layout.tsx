@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { colors } from "@/constants/theme";
+import { usePush } from "@/lib/push";
 import { SessionProvider, useSession } from "@/lib/session";
 
 SplashScreen.preventAutoHideAsync();
@@ -29,39 +30,49 @@ function Routes() {
   if (stage === "loading") return null;
 
   return (
-    <Stack
-      screenOptions={{
-        headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.paper },
-        headerTintColor: colors.ink,
-        headerBackButtonDisplayMode: "minimal",
-        contentStyle: { backgroundColor: colors.paper },
-      }}
-    >
-      <Stack.Protected guard={stage === "signedOut"}>
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-        <Stack.Screen name="code" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={stage === "onboarding"}>
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={stage === "organiser" || stage === "closed"}>
-        <Stack.Screen name="not-here" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={stage === "member"}>
-        <Stack.Screen name="index" options={{ title: "Games" }} />
-        <Stack.Screen name="games/[id]/index" options={{ title: "" }} />
-        <Stack.Screen name="games/[id]/thread" options={{ title: "Thread" }} />
-        <Stack.Screen name="games/new" options={{ title: "Post a game", presentation: "modal" }} />
-        <Stack.Screen name="my-games" options={{ title: "My games" }} />
-        <Stack.Screen name="alerts" options={{ title: "Alerts" }} />
-        <Stack.Screen name="settings" options={{ title: "Settings" }} />
-        <Stack.Screen name="profile" options={{ title: "Your profile", presentation: "modal" }} />
-        <Stack.Screen name="players/[id]" options={{ title: "" }} />
-        <Stack.Screen name="report" options={{ title: "Report", presentation: "modal" }} />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <Stack
+        screenOptions={{
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: colors.paper },
+          headerTintColor: colors.ink,
+          headerBackButtonDisplayMode: "minimal",
+          contentStyle: { backgroundColor: colors.paper },
+        }}
+      >
+        <Stack.Protected guard={stage === "signedOut"}>
+          <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+          <Stack.Screen name="code" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={stage === "onboarding"}>
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={stage === "organiser" || stage === "closed"}>
+          <Stack.Screen name="not-here" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={stage === "member"}>
+          <Stack.Screen name="index" options={{ title: "Games" }} />
+          <Stack.Screen name="games/[id]/index" options={{ title: "" }} />
+          <Stack.Screen name="games/[id]/thread" options={{ title: "Thread" }} />
+          <Stack.Screen name="games/new" options={{ title: "Post a game", presentation: "modal" }} />
+          <Stack.Screen name="my-games" options={{ title: "My games" }} />
+          <Stack.Screen name="alerts" options={{ title: "Alerts" }} />
+          <Stack.Screen name="settings" options={{ title: "Settings" }} />
+          <Stack.Screen name="profile" options={{ title: "Your profile", presentation: "modal" }} />
+          <Stack.Screen name="players/[id]" options={{ title: "" }} />
+          <Stack.Screen name="report" options={{ title: "Report", presentation: "modal" }} />
+        </Stack.Protected>
+      </Stack>
+      {stage === "member" ? <Push /> : null}
+    </>
   );
+}
+
+/** After the Stack, so its screens exist when a tapped notification opens one. */
+function Push() {
+  const { profile } = useSession();
+  usePush(profile?.id);
+  return null;
 }
 
 export default function RootLayout() {

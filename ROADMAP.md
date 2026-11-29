@@ -64,9 +64,10 @@ Two sessions must never write the same number. Use the one given in the task.
 
 | Branch | Repository | What | Status |
 |---|---|---|---|
-| `mobile/api-endpoints` | deuce | Mobile API: sign-in, deletion, export, reports, feedback | [#52](https://github.com/pietrodipaola26-jpg/deuce/pull/52) open |
-| `mobile/game-endpoints` | deuce | Mobile API: games, seats, threads, profiles, clubs | [#53](https://github.com/pietrodipaola26-jpg/deuce/pull/53) open, on #52 |
-| `mobile/push` | deuce | Push tokens (00052), sender, privacy line | pushed, no PR yet |
+| `mobile/api-endpoints` | deuce | Mobile API: sign-in, deletion, export, reports, feedback | [#52](https://github.com/pietrodipaola26-jpg/deuce/pull/52) merged into `main` |
+| `mobile/game-endpoints` | deuce | Mobile API: games, seats, threads, profiles, clubs | [#53](https://github.com/pietrodipaola26-jpg/deuce/pull/53) merged into `mobile/api-endpoints` only, **not on `main`** |
+| `mobile/push` | deuce | #53's endpoints, push tokens (00052), sender, privacy line | [#54](https://github.com/pietrodipaola26-jpg/deuce/pull/54) open |
+| `app/push` | deuce-app | Push in the app | [#1](https://github.com/pietrodipaola26-jpg/deuce-app/pull/1) open |
 
 ---
 
@@ -74,8 +75,8 @@ Two sessions must never write the same number. Use the one given in the task.
 
 | Action | Unblocks | Status |
 |---|---|---|
-| Merge #52, then #53 | the app working against the live site | todo |
-| Approve the privacy wording on `mobile/push` | P1 | todo |
+| Merge deuce #54 (brings #53's endpoints to `main`) | the app working against the live site | todo |
+| Approve the privacy wording in deuce #54, before merging it | P1 | todo |
 | Create a free Expo account, share the project id | P1 real delivery, publishing | todo |
 | Apple Developer account + EU trader declaration | L1, publishing | todo |
 | Push each migration after its pull request is merged | P1, S1 to S4 | todo |
@@ -84,7 +85,7 @@ Two sessions must never write the same number. Use the one given in the task.
 
 ## Track P: push notifications
 
-### P1. Push in the app — **Sonnet** — status: todo
+### P1. Push in the app — **Sonnet** — status: done ([app #1](https://github.com/pietrodipaola26-jpg/deuce-app/pull/1), [deuce #54](https://github.com/pietrodipaola26-jpg/deuce/pull/54))
 - **Needs:** nothing to build; real delivery needs the Expo account.
 - **Branches:** `app/push` here; open the PR for `mobile/push` in deuce.
 - **Do:** `npx expo install expo-notifications expo-device`. After sign in,

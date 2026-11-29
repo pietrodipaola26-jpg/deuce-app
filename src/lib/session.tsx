@@ -1,6 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { forgetPushToken } from "@/lib/push";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -86,6 +87,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     profile,
     refresh: () => loadProfile(session?.user.id),
     signOut: async () => {
+      // First, while the session can still say whose phone this is.
+      await forgetPushToken();
       await supabase.auth.signOut();
       setProfile(null);
     },
