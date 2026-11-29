@@ -157,7 +157,7 @@ Two sessions must never write the same number. Use the one given in the task.
 - **Copy:** `../Deuce-repo/src/app/(app)/games/page.tsx` and `listUpcomingGames`.
 - **Do:** day (the next 7 days), time of day, open games only, alongside sport and level.
 
-### H3. Report page — **Sonnet** — status: in progress (H1 Home screen)
+### H3. Report page — **Sonnet** — status: done ([app #11](https://github.com/pietrodipaola26-jpg/deuce-app/pull/11))
 - **Branch:** `app/report-page`. **Copy:** `../Deuce-repo/src/app/(app)/report/page.tsx`.
 - **Do:** people you have played with (`listPeopleIHavePlayedWith`), each
   reportable; the reports you filed and their outcome (`listMyReports`).
