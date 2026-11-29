@@ -2,7 +2,6 @@ import { Link, router } from "expo-router";
 import { useCallback, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
-import { Avatar } from "@/components/avatar";
 import { Text } from "@/components/text";
 import { GameCard, type Badge } from "@/components/game-card";
 import { ArrowRightIcon } from "@/components/icons";
@@ -12,6 +11,7 @@ import { useAlerts } from "@/lib/alerts";
 import { formatAgo } from "@/lib/format";
 import { useHomeGames, type Game } from "@/lib/games";
 import { gameState } from "@/lib/lifecycle";
+import { OrganisationRow } from "@/components/org-pieces";
 import { useOrganisations } from "@/lib/organisations";
 import { useScreenRefresh } from "@/lib/refresh";
 import { useSession } from "@/lib/session";
@@ -120,24 +120,10 @@ export default function Home() {
           </Text>
         ) : (
           organisations.data.slice(0, ORGANISATIONS).map((o, i) => (
-            <View key={o.id} style={[styles.item, styles.organisation, i > 0 && styles.rule]}>
-              <Avatar person={{ first_name: o.name, last_name: null, tint: o.tint, label: o.acronym }} size={38} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.organisationName} numberOfLines={1}>
-                  {o.name}
-                </Text>
-                <Text style={text.small}>
-                  {o.members} {o.members === 1 ? "member" : "members"}
-                </Text>
-              </View>
-              {o.my_status === "member" ? (
-                <Text style={[styles.status, styles.statusMember]}>Member</Text>
-              ) : o.my_status === "requested" ? (
-                <Text style={[styles.status, styles.statusRequested]}>Requested</Text>
-              ) : null}
-            </View>
+            <OrganisationRow key={o.id} organisation={o} first={i === 0} />
           ))
         )}
+        <Button variant="quiet" label="All organisations" onPress={() => router.push("/organisations")} />
       </Panel>
     </ScrollView>
   );
@@ -219,9 +205,4 @@ const styles = StyleSheet.create({
   rule: { marginTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#dfe6e1" },
   alert: { fontSize: 15, lineHeight: 21, color: colors.inkSoft },
   unread: { color: colors.ink, fontWeight: "600" },
-  organisation: { flexDirection: "row", alignItems: "center", gap: 12 },
-  organisationName: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  status: { fontSize: 12, fontWeight: "700", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, overflow: "hidden" },
-  statusMember: { color: colors.ink, backgroundColor: colors.court },
-  statusRequested: { color: colors.warn, backgroundColor: colors.warnWash },
 });

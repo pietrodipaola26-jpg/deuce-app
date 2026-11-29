@@ -93,6 +93,19 @@ export function useGame(id: string | undefined) {
   });
 }
 
+/** An event's games, soonest first (00047): the website's listEventGames. */
+export function useEventGames(eventId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["eventGames", eventId],
+    enabled: !!eventId && enabled,
+    queryFn: async () => {
+      const { data, error } = await gameQuery().eq("event_id", eventId!).order("starts_at", { ascending: true });
+      if (error) throw new Error("We could not load the event's games.");
+      return data ?? [];
+    },
+  });
+}
+
 /** Where the member is on a game's waiting list, or null. */
 export function useWaitlistPosition(id: string | undefined, enabled: boolean) {
   return useQuery({
@@ -143,6 +156,9 @@ export function useSeatAction(id: string) {
       client.invalidateQueries({ queryKey: ["game", id] });
       client.invalidateQueries({ queryKey: ["waitlist", id] });
       client.invalidateQueries({ queryKey: ["feed"] });
+      client.invalidateQueries({ queryKey: ["eventGames"] });
+      client.invalidateQueries({ queryKey: ["event"] });
+      client.invalidateQueries({ queryKey: ["events"] });
     },
   });
 }

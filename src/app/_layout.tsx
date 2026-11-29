@@ -70,6 +70,9 @@ function Routes() {
           <Stack.Screen name="players/[id]" options={{ title: "" }} />
           <Stack.Screen name="reports" options={{ title: "Report a player" }} />
           <Stack.Screen name="blocked" options={{ title: "Blocked members" }} />
+          <Stack.Screen name="organisations/index" options={{ title: "" }} />
+          <Stack.Screen name="organisations/[id]" options={{ title: "" }} />
+          <Stack.Screen name="events/[id]" options={{ title: "" }} />
           <Stack.Screen name="report" options={{ title: "Report", presentation: "modal" }} />
           <Stack.Screen name="feedback" options={{ title: "Feedback", presentation: "modal" }} />
         </Stack.Protected>
