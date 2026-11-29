@@ -18,9 +18,12 @@ import { useSession } from "@/lib/session";
  * read. Every alert about a game opens that game.
  */
 export default function Alerts() {
-  const { profile } = useSession();
+  const { profile, stage } = useSession();
+  // The organiser area uses this screen too (O3): its own mark-read route, and
+  // an alert about a game opens the organiser's view of it.
+  const organiser = stage === "organiser";
   const alerts = useAlerts(profile?.id);
-  const markRead = useMarkAlertsRead(profile?.id);
+  const markRead = useMarkAlertsRead(profile?.id, organiser);
   const pull = useScreenRefresh(alerts.refetch);
 
   // Mark read when the screen is seen, not when the list first loads, so a
@@ -61,7 +64,14 @@ export default function Alerts() {
           </View>
         );
         return item.game_id ? (
-          <Link href={{ pathname: "/games/[id]", params: { id: item.game_id } }} asChild>
+          <Link
+            href={
+              organiser
+                ? { pathname: "/organiser/games/[id]", params: { id: item.game_id } }
+                : { pathname: "/games/[id]", params: { id: item.game_id } }
+            }
+            asChild
+          >
             <Pressable accessibilityRole="button">{body}</Pressable>
           </Link>
         ) : (
@@ -77,7 +87,9 @@ export default function Alerts() {
             <Text style={[text.body, { textAlign: "center" }]}>
               {alerts.isError
                 ? alerts.error.message
-                : "When somebody joins your game, writes in a thread you are in, or rates you, it shows up here."}
+                : organiser
+                  ? "When a player asks to join, joins a game of your events or leaves one, it shows up here."
+                  : "When somebody joins your game, writes in a thread you are in, or rates you, it shows up here."}
             </Text>
             <View style={{ alignSelf: "stretch" }}>
               <Button label="Find a game" onPress={() => router.navigate("/games")} />

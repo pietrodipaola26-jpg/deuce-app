@@ -16,7 +16,15 @@ import { supabase } from "@/lib/supabase";
  * signed in and can try again. Only an account that no longer exists is signed
  * out.
  */
-export type Stage = "loading" | "unreachable" | "signedOut" | "onboarding" | "member" | "organiser" | "closed";
+export type Stage =
+  | "loading"
+  | "unreachable"
+  | "signedOut"
+  | "onboarding"
+  | "member"
+  | "organiserOnboarding"
+  | "organiser"
+  | "closed";
 
 export type Profile = {
   id: string;
@@ -30,6 +38,8 @@ export type Profile = {
   banned_at: string | null;
   suspended_at: string | null;
   closed_at: string | null;
+  /** An organiser whose organisation is set up (O3). Always false for a player. */
+  has_organisation?: boolean;
 };
 
 type SessionState = {
@@ -50,7 +60,7 @@ function stageFor(session: Session | null, profile: Profile | null, failed: bool
   // A profile left over from another account counts as none.
   if (!profile || profile.id !== session.user.id) return failed ? "unreachable" : "loading";
   if (profile.banned_at || profile.suspended_at || profile.closed_at) return "closed";
-  if (profile.account_type === "organiser") return "organiser";
+  if (profile.account_type === "organiser") return profile.has_organisation ? "organiser" : "organiserOnboarding";
   return profile.onboarded_at ? "member" : "onboarding";
 }
 
@@ -94,7 +104,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .eq("id", userId)
       .maybeSingle();
     if (data) {
-      setProfile(data as Profile);
+      // An organiser sets up its organisation before anything else (O3).
+      let has_organisation = false;
+      if (data.account_type === "organiser") {
+        const { data: org } = await supabase.from("organisers").select("id").eq("id", userId).maybeSingle();
+        has_organisation = !!org;
+      }
+      setProfile({ ...(data as Profile), has_organisation });
       setProfileFailed(false);
       return;
     }

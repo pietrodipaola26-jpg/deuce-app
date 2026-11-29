@@ -32,8 +32,9 @@ owns every rule.** This app has no backend of its own.
 
 ## Rules for this app
 
-- Players only for now. An organiser account is told to use the website
-  (`reason: "organiser"`).
+- Players and organisers. An organiser sets up its organisation first, then gets
+  its own tabs under `src/app/organiser/` (O3); every organiser change goes
+  through `/api/mobile/organiser/*`.
 - The session lives in the iOS Keychain (`src/lib/secure-storage.ts`), never in
   AsyncStorage.
 - `startsAt` is Milan wall-clock time, as on the website, never UTC.
