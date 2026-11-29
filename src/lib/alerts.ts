@@ -53,10 +53,10 @@ export function useGameNudges(userId: string | undefined) {
 }
 
 /** Marks every alert as read, through /api/mobile, as opening the website's alerts page does. */
-export function useMarkAlertsRead(userId: string | undefined) {
+export function useMarkAlertsRead(userId: string | undefined, organiser = false) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: () => api("POST", "/notifications/read"),
+    mutationFn: () => api("POST", organiser ? "/organiser/notifications/read" : "/notifications/read"),
     onSettled: () => client.invalidateQueries({ queryKey: ["alerts", userId] }),
   });
 }

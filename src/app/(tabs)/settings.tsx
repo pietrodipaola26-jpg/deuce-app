@@ -3,8 +3,9 @@ import { Link, router } from "expo-router";
 import * as Sharing from "expo-sharing";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, ScrollView, StyleSheet } from "react-native";
 
+import { Group, Row } from "@/components/rows";
 import { Text } from "@/components/text";
 import { FormError, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
@@ -122,32 +123,8 @@ export default function Settings() {
   );
 }
 
-function Group({ title, children }: { title?: string; children: React.ReactNode }) {
-  return (
-    <View style={styles.group}>
-      {title ? <Text style={styles.groupTitle}>{title}</Text> : null}
-      <View style={styles.card}>{children}</View>
-    </View>
-  );
-}
-
-function Row({ label, onPress, danger }: { label: string; onPress?: () => void; danger?: boolean }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-      <Text style={[styles.rowText, danger && { color: "#b42318" }]}>{label}</Text>
-      {!danger ? <Text style={styles.chevron}>›</Text> : null}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   content: { padding: 16, paddingBottom: 48 },
-  group: { marginBottom: 24 },
-  groupTitle: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5, color: colors.inkFaint, textTransform: "uppercase", marginBottom: 8, marginLeft: 4 },
   note: { paddingHorizontal: 16, paddingTop: 12 },
-  card: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: "#e3e9e4", overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#e3e9e4" },
-  rowText: { fontSize: 17, color: colors.ink },
-  chevron: { fontSize: 22, color: colors.inkFaint },
 });

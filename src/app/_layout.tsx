@@ -58,7 +58,17 @@ function Routes() {
         <Stack.Protected guard={stage === "onboarding"}>
           <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={stage === "organiser" || stage === "closed"}>
+        <Stack.Protected guard={stage === "organiserOnboarding"}>
+          <Stack.Screen name="organiser-onboarding" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={stage === "organiser"}>
+          <Stack.Screen name="organiser/(tabs)" options={{ headerShown: false, title: "Home" }} />
+          <Stack.Screen name="organiser/events/new" options={{ title: "Create event", presentation: "modal" }} />
+          <Stack.Screen name="organiser/events/[id]" options={{ title: "" }} />
+          <Stack.Screen name="organiser/games/[id]" options={{ title: "" }} />
+          <Stack.Screen name="organiser/profile" options={{ title: "Your organisation" }} />
+        </Stack.Protected>
+        <Stack.Protected guard={stage === "closed"}>
           <Stack.Screen name="not-here" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Protected guard={stage === "member"}>
@@ -67,17 +77,21 @@ function Routes() {
           <Stack.Screen name="games/[id]/thread" options={{ title: "Thread" }} />
           <Stack.Screen name="games/new" options={{ title: "Post a game", presentation: "modal" }} />
           <Stack.Screen name="profile" options={{ title: "Your profile", presentation: "modal" }} />
-          <Stack.Screen name="players/[id]" options={{ title: "" }} />
           <Stack.Screen name="reports" options={{ title: "Report a player" }} />
           <Stack.Screen name="blocked" options={{ title: "Blocked members" }} />
           <Stack.Screen name="organisations/index" options={{ title: "" }} />
           <Stack.Screen name="organisations/[id]" options={{ title: "" }} />
           <Stack.Screen name="events/[id]" options={{ title: "" }} />
-          <Stack.Screen name="report" options={{ title: "Report", presentation: "modal" }} />
           <Stack.Screen name="feedback" options={{ title: "Feedback", presentation: "modal" }} />
+        </Stack.Protected>
+        {/* Both a player and an organiser open a player's record and report from it. Last, so neither starts on it. */}
+        <Stack.Protected guard={stage === "member" || stage === "organiser"}>
+          <Stack.Screen name="players/[id]" options={{ title: "" }} />
+          <Stack.Screen name="report" options={{ title: "Report", presentation: "modal" }} />
         </Stack.Protected>
       </Stack>
       {stage === "member" ? <MemberEffects /> : null}
+      {stage === "organiser" ? <OrganiserEffects /> : null}
     </>
   );
 }
@@ -90,6 +104,13 @@ function MemberEffects() {
   const { profile } = useSession();
   usePush(profile?.id);
   useGameNudges(profile?.id);
+  return null;
+}
+
+/** An organiser gets its alerts as push too (O3); the game nudges are for players. */
+function OrganiserEffects() {
+  const { profile } = useSession();
+  usePush(profile?.id);
   return null;
 }
 
