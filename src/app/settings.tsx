@@ -99,6 +99,10 @@ export default function Settings() {
         <Row label={busy === "export" ? "Building your file…" : "Download my data"} onPress={exportData} />
       </Group>
 
+      <Group title="Deuce">
+        <Row label="Send feedback" onPress={() => router.push("/feedback")} />
+      </Group>
+
       <Group title="The rules">
         <Row label="Community rules" onPress={() => legal("community")} />
         <Row label="Terms" onPress={() => legal("terms")} />
