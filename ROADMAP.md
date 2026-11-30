@@ -396,6 +396,23 @@ project and builds; TestFlight with a few Bocconi students; App Store listing
 setup (merge the pull requests, push the migrations, set the push secret and
 `private.push_config`); submit and answer Apple's review.
 
+**Prepared ahead (`app/publishing-prep`), nothing submitted:**
+- `eas.json` with `simulator`, `preview` and `production` profiles, remote
+  build numbers, and the production values read from Expo's environment
+  variables (README, "Building for the App Store").
+- The app icon and launch mark from the brand's court-green mark; the Expo
+  template's icon removed.
+- `ios.privacyManifests` in `app.json`: no tracking, and the required-reason
+  APIs Expo's modules use.
+- Outside the repositories, in `~/Deuce/app-store/`: the listing, age rating
+  and review notes (LISTING.md), and the App Privacy answers
+  (PRIVACY-LABELS.md).
+
+**Still open:** the Apple Developer account and trader declaration; a support
+URL with a contact address (`APP_CONTACT_EMAIL` in production, or a `/support`
+page on the website); the production environment variables on expo.dev; the
+6.9-inch screenshots; then the first build, TestFlight and submission.
+
 ---
 
 ## Known issues to check on a real iPhone
