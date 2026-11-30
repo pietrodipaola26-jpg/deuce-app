@@ -12,6 +12,7 @@ import { colors } from "@/constants/theme";
 import { api, ApiError } from "@/lib/api";
 import { env } from "@/lib/env";
 import { supabase } from "@/lib/supabase";
+import { useOpenReportCount } from "@/lib/moderation";
 import { useSession } from "@/lib/session";
 
 /**
@@ -21,6 +22,8 @@ import { useSession } from "@/lib/session";
  */
 export default function Settings() {
   const { profile, signOut } = useSession();
+  // Moderators only (M2); the database returns nothing to anybody else.
+  const openReports = useOpenReportCount(!!profile?.is_moderator);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"export" | "delete" | null>(null);
 
@@ -100,6 +103,13 @@ export default function Settings() {
         </Text>
         <Row label={busy === "export" ? "Building your file…" : "Download my data"} onPress={exportData} />
       </Group>
+
+      {profile?.is_moderator ? (
+        <Group title="Moderation">
+          <Row label={openReports.data ? `Reports and feedback · ${openReports.data} open` : "Reports and feedback"} onPress={() => router.push("/moderator")} />
+          <Row label="The numbers" onPress={() => router.push("/numbers")} />
+        </Group>
+      ) : null}
 
       <Group title="Deuce">
         <Row label="Report a player" onPress={() => router.push("/reports")} />

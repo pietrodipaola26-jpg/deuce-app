@@ -23,6 +23,7 @@ import {
 } from "@/lib/format";
 import { useGame, useMyAttendanceMarks, useSeatAction, useWaitlistPosition } from "@/lib/games";
 import { canMarkAttendance, gameState } from "@/lib/lifecycle";
+import { TakeDownControl } from "@/components/moderator-controls";
 import { useSession } from "@/lib/session";
 
 /**
@@ -154,6 +155,15 @@ export default function GameScreen() {
             </Pressable>
           </Link>
         ) : null}
+        {/* A moderator reads the thread of a reported game (00038), and can remove a message from it. */}
+        {!seated && profile?.is_moderator ? (
+          <Link href={{ pathname: "/games/[id]/thread", params: { id: g.id } }} asChild>
+            <Pressable accessibilityRole="button" style={styles.threadLink}>
+              <Text style={styles.threadTitle}>The game thread, as a moderator</Text>
+              <Text style={text.small}>Readable only if somebody reported this game. Hold a message to remove it.</Text>
+            </Pressable>
+          </Link>
+        ) : null}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>
@@ -209,6 +219,8 @@ export default function GameScreen() {
             <Text style={text.body}>Meet at the court. Deuce games happen at booked venues, never anywhere private.</Text>
           </View>
         ) : null}
+        {/* Only a moderator, and only while the game can still be taken down (00027). */}
+        {profile?.is_moderator && !cancelled && state !== "played" ? <TakeDownControl gameId={g.id} /> : null}
       </ScrollView>
 
       {state === "open" || state === "full" ? (

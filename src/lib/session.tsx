@@ -38,6 +38,8 @@ export type Profile = {
   banned_at: string | null;
   suspended_at: string | null;
   closed_at: string | null;
+  /** A student moderator (M2): the queue, decisions and numbers. */
+  is_moderator: boolean;
   /** An organiser whose organisation is set up (O3). Always false for a player. */
   has_organisation?: boolean;
 };
@@ -100,7 +102,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, first_name, last_name, account_type, community_id, tennis_level, padel_level, onboarded_at, banned_at, suspended_at, closed_at")
+      .select("id, first_name, last_name, account_type, community_id, tennis_level, padel_level, onboarded_at, banned_at, suspended_at, closed_at, is_moderator")
       .eq("id", userId)
       .maybeSingle();
     if (data) {

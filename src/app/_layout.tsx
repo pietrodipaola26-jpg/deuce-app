@@ -85,6 +85,8 @@ function Routes() {
           <Stack.Screen name="organisations/[id]" options={{ title: "" }} />
           <Stack.Screen name="events/[id]" options={{ title: "" }} />
           <Stack.Screen name="feedback" options={{ title: "Feedback", presentation: "modal" }} />
+          <Stack.Screen name="moderator" options={{ title: "Moderation" }} />
+          <Stack.Screen name="numbers" options={{ title: "Numbers" }} />
         </Stack.Protected>
         {/* Both a player and an organiser report a player (00049). Last, so neither starts on it. */}
         <Stack.Protected guard={stage === "member" || stage === "organiser"}>

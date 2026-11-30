@@ -10,6 +10,7 @@ import { LEVELS } from "@/constants/levels";
 import { colors } from "@/constants/theme";
 import { ApiError } from "@/lib/api";
 import { useSetBlock } from "@/lib/blocks";
+import { SuspendControl } from "@/components/moderator-controls";
 import { playerName } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
@@ -34,7 +35,7 @@ export default function Player() {
       const [{ data: profile }, { data: stats }] = await Promise.all([
         supabase
           .from("profiles")
-          .select("id, first_name, last_name, tint, tennis_level, padel_level, languages, programme, study_year, bio")
+          .select("id, first_name, last_name, tint, tennis_level, padel_level, languages, programme, study_year, bio, suspended_at, suspended_reason, banned_at")
           .eq("id", id)
           .maybeSingle(),
         supabase.from("player_stats").select("*").eq("player_id", id).maybeSingle(),
@@ -120,6 +121,11 @@ export default function Player() {
             <Text style={styles.report}>Report {p.first_name ?? "this player"}</Text>
           </Pressable>
         </Link>
+      ) : null}
+
+      {/* Moderators only (00038). The database refuses anybody else. */}
+      {me?.is_moderator && !isMe && !p.banned_at ? (
+        <SuspendControl memberId={p.id} name={p.first_name ?? "this member"} suspended={!!p.suspended_at} reason={p.suspended_reason} />
       ) : null}
 
       {/* 00053. Silent: they are never told. */}
