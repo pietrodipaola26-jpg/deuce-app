@@ -1,0 +1,69 @@
+# A new player signs up with their Bocconi address and the emailed code, then
+# goes through the three onboarding steps and lands on Home.
+appId: host.exp.Exponent
+name: Sign up and onboarding
+---
+# A clean phone: no session in the Keychain, Expo Go restarted on the app.
+- clearKeychain
+- stopApp
+- openLink: ${METRO}
+- extendedWaitUntil:
+    visible: "Log in with your Bocconi email"
+    timeout: 60000
+
+- tapOn: "name@studbocconi.it"
+- inputText: ${EMAIL}
+# Tapping the heading closes the keyboard (Maestro's hideKeyboard cannot here).
+- tapOn: "Log in with your Bocconi email"
+- tapOn: "Send me a code"
+- extendedWaitUntil:
+    visible: "Check your Bocconi inbox"
+    timeout: 15000
+
+- runScript: ../scripts/code.js
+- inputText: ${output.code}
+- tapOn: "Check your Bocconi inbox"
+- tapOn: "Continue"
+
+# Step 1: names.
+- extendedWaitUntil:
+    visible: "Step 1 of 3"
+    timeout: 15000
+- tapOn: "Mara"
+- inputText: "Pia"
+- tapOn: "Vitali"
+- inputText: "Journey"
+- tapOn: "Step 1 of 3"
+- tapOn: "Continue"
+
+# Step 2: a tennis level (padel stays "You do not play this") and a language.
+- assertVisible: "Step 2 of 3"
+- tapOn:
+    text: "3 Social"
+    index: 0
+- scrollUntilVisible:
+    element: "English"
+    direction: DOWN
+- tapOn: "English"
+- tapOn: "Continue"
+
+# Step 3: the two promises, then in.
+- assertVisible: "Step 3 of 3"
+- scrollUntilVisible:
+    element: ".*18 or over.*"
+    direction: DOWN
+    visibilityPercentage: 60
+    centerElement: true
+- tapOn: ".*18 or over.*"
+- scrollUntilVisible:
+    element: ".*I agree to play by the.*"
+    direction: DOWN
+    visibilityPercentage: 60
+    centerElement: true
+- tapOn: ".*I agree to play by the.*"
+- tapOn: "Start playing"
+
+- extendedWaitUntil:
+    visible: "Home, tab.*"
+    timeout: 20000
+- assertVisible: "Hello, Pia."

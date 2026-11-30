@@ -219,7 +219,7 @@ everything here stays invisible to real users until the founder opens it.
   `src/lib/data/moderation.ts` and `numbers.ts`, moderator only, checked in
   the database (`is_moderator()`), not only in the route.
 
-### M2. App: moderator screens and numbers — **Sonnet** — status: in review (`app/moderation`)
+### M2. App: moderator screens and numbers — **Sonnet** — status: done ([app #25](https://github.com/pietrodipaola26-jpg/deuce-app/pull/25))
 - **Needs:** M1. **Branch:** `app/moderation`.
 - **Copy:** `src/app/(app)/moderator`, `src/app/(app)/numbers`,
   `src/app/(app)/players/[id]/moderator-controls.tsx`.
@@ -278,10 +278,12 @@ everything here stays invisible to real users until the founder opens it.
 
 ## Track V: the full check in the Simulator
 
-### V1. Automated journeys — **Sonnet** — status: todo
+### V1. Automated journeys — **Sonnet** — status: in review (`app/journeys`)
 - **Needs:** tracks P, A, H done. **Branch:** `app/journeys`.
 - **Do:** scripted runs of sign in, onboarding, posting, joining, the waiting
   list, the thread, after-game steps, deletion (Maestro or the Simulator tools).
+- **Done:** six Maestro flows in `journeys/`, run with `npm run journeys`
+  against the local stack; all six pass end to end. See `journeys/README.md`.
 
 ### V2. Parity review — **Opus** — status: todo
 - **Needs:** every track above. Walk every website page for players,
