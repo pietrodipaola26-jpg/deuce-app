@@ -213,7 +213,7 @@ everything here stays invisible to real users until the founder opens it.
 
 ## Track M: moderator tools and numbers
 
-### M1. Server: moderation and numbers — **Opus** — status: todo
+### M1. Server: moderation and numbers — **Opus** — status: in review ([deuce #64](https://github.com/pietrodipaola26-jpg/deuce/pull/64); routes in `API.md`)
 - **Repository:** deuce. **Branch:** `mobile/moderation`, from `mobile/game-endpoints`.
 - **Do:** routes for `src/lib/actions/moderation.ts` and the reads in
   `src/lib/data/moderation.ts` and `numbers.ts`, moderator only, checked in
