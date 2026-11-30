@@ -22,7 +22,7 @@ A refusal has this shape, and `error` is always a sentence to show as written:
 |---|---|
 | 400 | Bad input, or a database rule said no (`error` says which) |
 | 401 | Not signed in, or the token expired: `reason: "signed_out"` |
-| 403 | Signed in but not allowed: `reason` is `onboarding`, `closed`, `organiser`, `not_organiser` or `no_profile` |
+| 403 | Signed in but not allowed: `reason` is `onboarding`, `closed`, `organiser`, `not_organiser`, `not_moderator` or `no_profile` |
 | 404 | The id is not a game |
 | 409 | Sign up with an address that already has an account (`exists: true`), or `DELETE /account` from an organiser (use `DELETE /organiser`) |
 | 429 | Rate limited; wait `retryAfterSeconds` (also the `Retry-After` header) |
@@ -30,7 +30,8 @@ A refusal has this shape, and `error` is always a sentence to show as written:
 Gates: **user** = any signed in account; **member** = an onboarded player, not
 banned, suspended or closed; **either** = a member, or an organiser with its
 organisation set up; **organiser** = an organiser account with its
-organisation set up, not closed (O1).
+organisation set up, not closed (O1); **moderator** = a member with
+`is_moderator`, not closed (M1).
 
 ## Endpoints
 
@@ -110,6 +111,27 @@ wall clock `"YYYY-MM-DDTHH:mm"`), `minutes` (30 to 240), `levelMin`,
 
 Reads (events, organisations, members, requests) come from Supabase, as for
 players: copy `src/lib/data/events.ts` and `src/lib/data/organisers.ts`.
+
+## Moderation (M1)
+
+Only a moderator. Each route calls a database function that checks
+`is_moderator()` itself, so the gate is not the only check.
+
+| Method and path | Body | Answers |
+|---|---|---|
+| `POST /moderator/reports/seen` | none: clears the queue badge | `{ ok }` |
+| `POST /moderator/reports/:id` | `{ outcome: "warning"\|"ban"\|"dismissed", note }` | `{ ok, message }` |
+| `POST /moderator/games/:id/cancel` | `{ reason }`: everyone told, without the moderator's name | `{ ok, message }` |
+| `POST /moderator/members/:id/suspend` | `{ reason }`: hosted games cancelled, seats freed | `{ ok, message }` |
+| `POST /moderator/members/:id/restore` | `{ reason }` | `{ ok, message }` |
+| `DELETE /moderator/messages/:id` | `{ reason }`: only in a reported game; the original stays in the log | `{ ok, message }` |
+| `POST /moderator/feedback/:id/read` | none | `{ ok }` |
+
+Reads come from Supabase, limited to moderators by the database: the queue
+(`reports`, as `src/lib/data/moderation.ts` selects it), `feedback`, and the
+numbers (`deuce_numbers`, `deuce_hosts`, `deuce_courts`, `deuce_weekly`,
+`deuce_errors`, `deuce_funnel`, `deuce_new_pairings`, as
+`src/lib/data/numbers.ts` calls them).
 
 ## Reads
 
