@@ -1,16 +1,15 @@
-import { File, Paths } from "expo-file-system";
+import { useQuery } from "@tanstack/react-query";
 import { Link, router } from "expo-router";
-import * as Sharing from "expo-sharing";
 import * as WebBrowser from "expo-web-browser";
-import { useState } from "react";
-import { Alert, ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 
-import { Group, Row } from "@/components/rows";
+import { Group, InfoRow, Row } from "@/components/rows";
 import { Text } from "@/components/text";
 import { FormError, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
-import { api, ApiError } from "@/lib/api";
+import { useMyData } from "@/lib/account";
 import { env } from "@/lib/env";
+import { formatDayMonth } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { useOpenReportCount } from "@/lib/moderation";
 import { useSession } from "@/lib/session";
@@ -21,66 +20,25 @@ import { useSession } from "@/lib/session";
  * (5.1.1(v)) and which the website's wording describes exactly.
  */
 export default function Settings() {
-  const { profile, signOut } = useSession();
+  const { profile, session, signOut } = useSession();
   // Moderators only (M2); the database returns nothing to anybody else.
   const openReports = useOpenReportCount(!!profile?.is_moderator);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"export" | "delete" | null>(null);
-
-  async function exportData() {
-    setError(null);
-    setBusy("export");
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const response = await fetch(`${env.EXPO_PUBLIC_API_URL}/api/mobile/export`, {
-        headers: session ? { Authorization: `Bearer ${session.access_token}` } : {},
-      });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? "We could not build your file just now. Please try again.");
-      }
-      const day = new Date().toISOString().slice(0, 10);
-      const file = new File(Paths.cache, `deuce-my-data-${day}.json`);
-      if (file.exists) file.delete();
-      file.write(await response.text());
-      await Sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: "Your Deuce data" });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "We could not build your file just now.");
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  function confirmDelete() {
-    Alert.prompt(
-      "Delete my account",
-      "This is immediate and cannot be undone. Your profile, your seats in upcoming games, the messages you wrote, and the ratings you gave are all deleted. If you are hosting a game, cancel it first so the others are told.\n\nType DELETE to confirm.",
-      [
-        { text: "Keep my account", style: "cancel" },
-        {
-          text: "Delete my account for good",
-          style: "destructive",
-          onPress: async (typed?: string) => {
-            if (typed?.trim() !== "DELETE") {
-              setError("Type DELETE, in capitals, to delete your account.");
-              return;
-            }
-            setBusy("delete");
-            try {
-              await api("DELETE", "/account");
-              await signOut();
-            } catch (e) {
-              setError(e instanceof ApiError ? e.message : "We could not delete your account just now. Please try again.");
-              setBusy(null);
-            }
-          },
-        },
-      ],
-      "plain-text",
-    );
-  }
+  const { error, busy, exportData, confirmDelete } = useMyData();
+  // The consent record (the website's settings): when each promise was made.
+  const record = useQuery({
+    queryKey: ["consents", profile?.id],
+    enabled: !!profile,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("created_at, age_confirmed_at, terms_accepted_at")
+        .eq("id", profile!.id)
+        .single();
+      if (error) throw new Error("We could not load your record.");
+      return data;
+    },
+  });
+  const when = (iso: string | null | undefined) => (iso ? formatDayMonth(iso) : "Not recorded");
 
   const legal = (page: string) => WebBrowser.openBrowserAsync(`${env.EXPO_PUBLIC_API_URL}/legal/${page}`);
 
@@ -93,6 +51,25 @@ export default function Settings() {
             <Row label="My record, as others see it" />
           </Link>
         ) : null}
+      </Group>
+
+      <Group title="Signed in as">
+        <InfoRow label={session?.user.email ?? ""} />
+        <Text style={[text.small, styles.note, { paddingBottom: 12 }]}>
+          This address is how Deuce knows you are at Bocconi, and it is never shown to another player. There is no
+          password on Deuce, so there is nothing here to change. You sign in with a code each time.
+          {record.data?.created_at ? `\n\nMember since ${formatDayMonth(record.data.created_at)}` : ""}
+        </Text>
+      </Group>
+
+      {/* A consent you cannot go and look at is one you cannot meaningfully withdraw. */}
+      <Group title="What you agreed to">
+        <InfoRow label="You confirmed you are 18 or over" value={when(record.data?.age_confirmed_at)} />
+        <InfoRow label="You accepted the community rules and terms" value={when(record.data?.terms_accepted_at)} />
+        <Text style={[text.small, styles.note, { paddingBottom: 12 }]}>
+          If we change anything that matters, you are told in the app before it takes effect. Withdrawing consent means
+          deleting your account, because there is no version of Deuce that works without these.
+        </Text>
       </Group>
 
       <Group title="Your data">

@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { Text } from "@/components/text";
 import { AddClub } from "@/components/add-club";
+import { ClubDetails, ClubPicker } from "@/components/club-picker";
+import { IndoorIcon, SunIcon } from "@/components/icons";
 import { Screen } from "@/components/screen";
 import { Chip, Field, FormError, Button, text } from "@/components/ui";
 import { LEVELS } from "@/constants/levels";
@@ -14,6 +16,7 @@ import { api, ApiError } from "@/lib/api";
 import { formatDay, formatTime, surfaceName, toMilanInput } from "@/lib/format";
 import { useGame, type Game } from "@/lib/games";
 import { useSession } from "@/lib/session";
+import { defaultRoof } from "@/lib/venue-facts";
 import { useVenues } from "@/lib/venues";
 
 /**
@@ -57,9 +60,12 @@ function GameForm({ initial }: { initial?: Game }) {
   const venues = useVenues();
   const client = useQueryClient();
 
-  const [sport, setSport] = useState<"tennis" | "padel">(
-    initial?.sport ?? (profile?.padel_level != null ? "padel" : "tennis"),
+  // Only a sport the host has a level for, as on the website: the levels of the
+  // game are set around the host's own.
+  const playable = (["tennis", "padel"] as const).filter((s) =>
+    s === "tennis" ? profile?.tennis_level != null : profile?.padel_level != null,
   );
+  const [sport, setSport] = useState<"tennis" | "padel">(initial?.sport ?? playable[0] ?? "padel");
   const [venueId, setVenueId] = useState<string | null>(initial?.venue.id ?? null);
   const [addingClub, setAddingClub] = useState(false);
   const [surface, setSurface] = useState<string | null>(initial?.surface ?? null);
@@ -92,6 +98,7 @@ function GameForm({ initial }: { initial?: Game }) {
   );
   const club = clubs.find((v) => v.id === venueId);
   const surfaces = club ? club.surfaces.filter((s) => (sport === "padel" ? s === "padel" : s !== "padel")) : [];
+  const indoor = club ? defaultRoof(club, toMilanInput(startsAt)) : false;
 
   function chooseSport(next: "tennis" | "padel") {
     setSport(next);
@@ -183,25 +190,55 @@ function GameForm({ initial }: { initial?: Game }) {
       <Section title="What are you playing?">
         <View style={styles.chips}>
           {/* The sport cannot change once posted: update_game() keeps it. */}
-          {!initial || sport === "padel" ? <Chip label="Padel" selected={sport === "padel"} onPress={() => !initial && chooseSport("padel")} /> : null}
-          {!initial || sport === "tennis" ? <Chip label="Tennis" selected={sport === "tennis"} onPress={() => !initial && chooseSport("tennis")} /> : null}
+          {(initial ? [sport] : playable).map((s) => (
+            <Chip
+              key={s}
+              label={s === "tennis" ? "Tennis" : "Padel"}
+              selected={sport === s}
+              onPress={() => !initial && chooseSport(s)}
+            />
+          ))}
         </View>
+        {playable.length === 1 && !initial ? (
+          <Text style={[text.small, { marginTop: 10 }]}>
+            You have only set a {playable[0]} level.{" "}
+            <Text style={text.link} onPress={() => router.push("/profile")}>
+              Add the other on your profile
+            </Text>{" "}
+            if you want to host both.
+          </Text>
+        ) : null}
       </Section>
 
       <Section title="Which club?" hint="Clubs with a court for this sport, nearest to campus first." error={errors.venueId}>
-        <View style={styles.chips}>
-          {clubs.map((v) => (
-            <Chip key={v.id} label={v.name} selected={venueId === v.id} onPress={() => chooseClub(v.id)} />
-          ))}
-        </View>
-        {club?.travel ? <Text style={[text.small, { marginTop: 8 }]}>{club.travel}</Text> : null}
-        {surfaces.length > 1 ? <Text style={[styles.sectionTitle, { marginTop: 16 }]}>Which surface did you book?</Text> : null}
-        {surfaces.length > 1 ? (
-          <View style={styles.chips}>
-            {surfaces.map((s) => (
-              <Chip key={s} label={surfaceName[s] ?? s} selected={surface === s} onPress={() => setSurface(s)} />
-            ))}
-          </View>
+        <ClubPicker key={sport} clubs={clubs} value={venueId} onChange={chooseClub} />
+        {club ? <ClubDetails venue={club} /> : null}
+        {club ? (
+          <>
+            <Text style={[styles.sectionTitle, { marginTop: 16 }]}>Which surface did you book?</Text>
+            <View style={styles.chips}>
+              {surfaces.map((s) => (
+                <Chip key={s} label={surfaceName[s] ?? s} selected={surface === s} onPress={() => setSurface(s)} />
+              ))}
+            </View>
+            {surfaces.length === 1 ? (
+              <Text style={[text.small, { marginTop: 8 }]}>
+                The only surface {club.name} has for {sport}.
+              </Text>
+            ) : null}
+            {/* Not a question since 00035: the database sets it from the club and the day. */}
+            <View style={styles.roof}>
+              {indoor ? <IndoorIcon size={16} color={colors.inkSoft} /> : <SunIcon size={16} color={colors.inkSoft} />}
+              <Text style={[text.small, { flex: 1 }]}>
+                <Text style={{ fontWeight: "600", color: colors.ink }}>{indoor ? "Indoor" : "Outdoor"}</Text>
+                {club.covered_in_winter && club.has_outdoor
+                  ? `, because ${club.name} domes its outdoor courts from October to April.`
+                  : club.has_indoor && club.has_outdoor
+                    ? ", from the club's details for that time of year."
+                    : `, the only kind of court ${club.name} has.`}
+              </Text>
+            </View>
+          </>
         ) : null}
         {errors.surface ? <FormError message={errors.surface} /> : null}
         <Text style={[text.small, { marginTop: 12 }]}>
@@ -334,5 +371,6 @@ const styles = StyleSheet.create({
   section: { marginBottom: 24 },
   sectionTitle: { fontSize: 16, fontWeight: "700", color: colors.ink, marginBottom: 10 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  roof: { flexDirection: "row", gap: 8, alignItems: "flex-start", marginTop: 12 },
   when: { fontSize: 17, fontWeight: "600", color: colors.courtText, marginBottom: 4 },
 });

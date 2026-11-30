@@ -26,6 +26,19 @@ export function useOrganisations(userId: string | undefined) {
   });
 }
 
+/** The organisations a player belongs to, for their profile (the website's listPlayerOrganisations). Requests are not shown. */
+export function usePlayerOrganisations(playerId: string | undefined) {
+  return useQuery({
+    queryKey: ["playerOrganisations", playerId],
+    enabled: !!playerId,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("player_organisations", { p_player: playerId! });
+      if (error) throw new Error("We could not load the memberships.");
+      return data ?? [];
+    },
+  });
+}
+
 /** One organisation's public profile, or null when it is not on Deuce. */
 export function useOrganisation(id: string | undefined) {
   return useQuery({

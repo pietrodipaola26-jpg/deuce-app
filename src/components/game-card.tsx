@@ -16,8 +16,8 @@ import { useSession } from "@/lib/session";
 /** What is still the member's to do. Takes the place of the status chip. */
 export type Badge = { label: string; tone: "danger" | "warn" };
 
-/** Where a game is in its life, in the website's words and order. */
-function statusOf(game: Game, mine: boolean): { label: string; tone: ChipTone } {
+/** Where a game is in its life, in the website's words and order. The game page shows it too. */
+export function statusOf(game: Game, mine: boolean): { label: string; tone: ChipTone } {
   const left = game.spots - game.taken;
   switch (gameState(game)) {
     case "cancelled":
@@ -50,7 +50,14 @@ export function GameCard({ game, mine, badge }: { game: Game; mine: boolean; bad
   const { profile } = useSession();
   const status = badge ?? statusOf(game, mine);
   const cancelled = game.status === "cancelled";
-  const host = game.players.find((p) => p.is_host)?.profile ?? null;
+  // Who hosts: a seated player, or an organiser who has no seat (00046).
+  const organiser = game.organiser;
+  const seatedHost = game.players.find((p) => p.is_host)?.profile ?? null;
+  const host = organiser
+    ? { first_name: organiser.name, last_name: null, tint: organiser.tint ?? 0, label: organiser.acronym }
+    : seatedHost;
+  // An event's game whose organiser deleted its account (00049).
+  const organiserGone = !organiser && Boolean(game.event_id);
   const sport = game.sport === "tennis" ? "Tennis" : "Padel";
 
   // Said on the card rather than discovered on the button.
@@ -125,19 +132,26 @@ export function GameCard({ game, mine, badge }: { game: Game; mine: boolean; bad
               <Text style={styles.price}>{formatPrice(game.price_cents)}</Text>
             </View>
 
-            {host ? (
+            {organiserGone ? (
+              <Text style={styles.faint}>Organiser deleted</Text>
+            ) : host ? (
               <View style={styles.host}>
                 <Avatar person={host} size={30} />
                 <Text style={[styles.soft, { flex: 1 }]}>
-                  <Text style={styles.day}>{playerName(host)}</Text>
-                  <Text style={styles.faint}> hosting</Text>
+                  <Text style={styles.day}>{organiser ? organiser.name : playerName(host)}</Text>
+                  <Text style={styles.faint}>
+                    {organiser ? " organising" : " hosting"}
+                    {game.event?.visibility === "members" ? " · members only" : ""}
+                  </Text>
                   {game.note ? `\n“${game.note}”` : ""}
                 </Text>
               </View>
             ) : null}
 
             {game.provides.length > 0 ? (
-              <Text style={styles.small}>Host brings: {game.provides.join(", ").toLowerCase()}</Text>
+              <Text style={styles.small}>
+                {organiser ? "Organiser brings" : "Host brings"}: {game.provides.join(", ").toLowerCase()}
+              </Text>
             ) : null}
             {warning ? <Text style={styles.warning}>{warning}</Text> : null}
 

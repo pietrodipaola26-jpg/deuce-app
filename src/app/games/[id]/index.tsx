@@ -10,6 +10,8 @@ import { LevelMeter } from "@/components/level-meter";
 import { surfaceLabel } from "@/components/surface-mark";
 import { Text } from "@/components/text";
 import { AfterGame, AttendanceButtons } from "@/components/after-game";
+import { statusOf } from "@/components/game-card";
+import { StatusChip } from "@/components/status-chip";
 import { Button, FormError, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
 import { api, ApiError } from "@/lib/api";
@@ -60,6 +62,10 @@ export default function GameScreen() {
 
   const cancelled = g.status === "cancelled";
   const left = g.spots - g.taken;
+  // An event's game is hosted by its organiser, who has no seat (00046).
+  const organiser = g.organiser;
+  const by = organiser ? "organiser" : "host";
+  const status = statusOf(g, seated);
 
   return (
     <SafeAreaView style={styles.page} edges={["bottom"]}>
@@ -74,13 +80,50 @@ export default function GameScreen() {
           />
         }
       >
+        {/* Said first, when it changes everything below it. */}
+        {cancelled ? (
+          <View style={styles.cancelledBox}>
+            <Text style={styles.cancelled}>
+              This game was cancelled by{" "}
+              {g.cancelled_by_moderator ? "a moderator" : organiser ? organiser.name : "the host"}.
+              {g.cancelled_reason ? ` “${g.cancelled_reason}”` : ""} A cancelled game cannot be reopened.{" "}
+              <Text style={[styles.cancelled, styles.underline]} onPress={() => router.push("/games/new")}>
+                Post a new one
+              </Text>
+              .
+            </Text>
+          </View>
+        ) : null}
+        <View style={styles.chips}>
+          <StatusChip label={status.label} tone={status.tone} />
+        </View>
         <Text style={styles.when}>
           {formatDay(g.starts_at)} · {formatTime(g.starts_at)}
         </Text>
         <Text style={styles.title}>{g.title || g.venue.name}</Text>
-        {cancelled ? (
-          <Text style={styles.cancelled}>
-            Cancelled{g.cancelled_reason ? `: ${g.cancelled_reason}` : "."}
+        {organiser ? (
+          <Link href={{ pathname: "/organisations/[id]", params: { id: organiser.id } }} asChild>
+            <Pressable accessibilityRole="link" style={styles.byline}>
+              <Avatar
+                person={{ first_name: organiser.name, last_name: null, tint: organiser.tint ?? 0, label: organiser.acronym }}
+                size={30}
+              />
+              <Text style={text.body}>
+                Organised by <Text style={text.link}>{organiser.name}</Text>
+              </Text>
+            </Pressable>
+          </Link>
+        ) : g.event_id ? (
+          // The organiser deleted its account (00049); the played game stays.
+          <Text style={[text.small, { marginTop: 8 }]}>Organiser deleted</Text>
+        ) : null}
+        {g.event && organiser ? (
+          <Text style={[text.body, { marginTop: 6 }]}>
+            Part of{" "}
+            <Text style={text.link} onPress={() => router.push({ pathname: "/events/[id]", params: { id: g.event!.id } })}>
+              {g.event.title ?? "the event"}
+            </Text>
+            {g.event.visibility === "members" ? <Text style={{ color: colors.inkFaint }}>, for members only</Text> : null}
           </Text>
         ) : null}
 
@@ -96,7 +139,7 @@ export default function GameScreen() {
         </View>
 
         <Text style={[text.small, { marginTop: 8 }]}>
-          Paid at the club, as the host set it. Nothing is paid through Deuce and Deuce takes no cut.
+          Paid at the club, as the {by} set it. Nothing is paid through Deuce and Deuce takes no cut.
         </Text>
 
         <View style={{ marginTop: 16 }}>
@@ -133,13 +176,13 @@ export default function GameScreen() {
 
         {g.note ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>From the host</Text>
+            <Text style={styles.sectionTitle}>{organiser ? "From the organiser" : "From the host"}</Text>
             <Text style={text.body}>{g.note}</Text>
           </View>
         ) : null}
         {g.provides.length > 0 ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Host brings</Text>
+            <Text style={styles.sectionTitle}>{organiser ? "Organiser brings" : "Host brings"}</Text>
             <Text style={text.body}>{g.provides.join(", ")}</Text>
           </View>
         ) : null}
@@ -149,8 +192,11 @@ export default function GameScreen() {
             <Pressable accessibilityRole="button" style={styles.threadLink}>
               <Text style={styles.threadTitle}>The game thread</Text>
               <Text style={text.small}>
-                Only the players in this game can read this. It closes a day after you play, and Deuce has no direct
-                messages at all. Nobody here gets your number.
+                {/* The privacy page promises this notice, word for word (00047). */}
+                {organiser
+                  ? "The organiser of this event can read this chat. Otherwise only the players in this game can."
+                  : "Only the players in this game can read this."}{" "}
+                It closes a day after you play, and Deuce has no direct messages at all. Nobody here gets your number.
               </Text>
             </Pressable>
           </Link>
@@ -219,6 +265,8 @@ export default function GameScreen() {
             <Text style={text.body}>Meet at the court. Deuce games happen at booked venues, never anywhere private.</Text>
           </View>
         ) : null}
+        {state && state !== "open" && state !== "full" ? <GameOver state={state} /> : null}
+
         {/* Only a moderator, and only while the game can still be taken down (00027). */}
         {profile?.is_moderator && !cancelled && state !== "played" ? <TakeDownControl gameId={g.id} /> : null}
       </ScrollView>
@@ -383,6 +431,31 @@ type ActionsProps = {
   price: string;
 };
 
+/** Where the buttons would be, once there is nothing left to join: the website's words. */
+function GameOver({ state }: { state: NonNullable<ReturnType<typeof gameState>> }) {
+  const line =
+    state === "cancelled"
+      ? "This game is not happening."
+      : state === "played"
+        ? "This game has been played."
+        : state === "answering"
+          ? "This game is over. The players are being asked whether it happened."
+          : state === "playing"
+            ? "This game has already started."
+            : state === "unfilled"
+              ? "This game did not fill."
+              : state === "not_played"
+                ? "This game did not happen."
+                : "This game was never confirmed.";
+  const next = state === "cancelled" ? "Find another" : state === "answering" || state === "playing" ? null : "See what is on this week";
+  return (
+    <View style={styles.over}>
+      <Text style={text.body}>{line}</Text>
+      {next ? <Button variant="quiet" label={next} onPress={() => router.navigate("/games")} /> : null}
+    </View>
+  );
+}
+
 /** The one thing to do next, with the website's wording and its safeguards. */
 function Actions({ gameId, seated, host, full, startsSoon, position, waiting, sport, levelMin, levelMax, price }: ActionsProps) {
   const { profile } = useSession();
@@ -475,6 +548,7 @@ function Actions({ gameId, seated, host, full, startsSoon, position, waiting, sp
           You are number {position} on the waiting list. If a place opens you are seated automatically and told.
         </Text>
         <Button variant="quiet" label="Leave the waiting list" pending={pending} onPress={() => run({ kind: "leaveWaitlist" })} />
+        <PostLikeThis />
       </>
     ) : (
       <>
@@ -488,6 +562,7 @@ function Actions({ gameId, seated, host, full, startsSoon, position, waiting, sp
           If somebody drops out, the longest waiter goes in automatically.
         </Text>
         <Button label="Join the waiting list" pending={pending} onPress={() => run({ kind: "joinWaitlist" })} />
+        <PostLikeThis />
       </>
     );
   }
@@ -529,13 +604,29 @@ function Actions({ gameId, seated, host, full, startsSoon, position, waiting, sp
   );
 }
 
+/** Under a full game: it filled, so another like it probably will. */
+function PostLikeThis() {
+  return (
+    <View style={styles.likeThis}>
+      <Text style={text.small}>Or post one like it. A game at this hour on this court clearly fills.</Text>
+      <Button variant="quiet" label="Post a game like this" onPress={() => router.push("/games/new")} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  likeThis: { marginTop: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.edge },
   page: { flex: 1, backgroundColor: colors.paper },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   content: { padding: 20, paddingBottom: 32 },
   when: { fontSize: 15, fontWeight: "600", color: colors.courtText, marginBottom: 4 },
   title: { fontFamily: "display", fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink },
-  cancelled: { marginTop: 8, fontSize: 15, fontWeight: "600", color: "#b42318" },
+  cancelledBox: { backgroundColor: colors.dangerWash, borderRadius: 14, padding: 14, marginBottom: 14 },
+  cancelled: { fontSize: 14, lineHeight: 20, color: colors.danger },
+  underline: { textDecorationLine: "underline" },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
+  byline: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 },
+  over: { marginTop: 24, padding: 16, borderRadius: 16, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.edge, gap: 8 },
   facts: {
     marginTop: 20,
     backgroundColor: colors.surface,

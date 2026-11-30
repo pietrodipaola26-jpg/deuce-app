@@ -9,16 +9,18 @@ import { supabase } from "@/lib/supabase";
 /**
  * Games, read through Supabase with the member's own session, so Row Level
  * Security decides what they see, exactly as on the website. The select is the
- * website's (Deuce-repo/src/lib/data/games.ts, GAME_SELECT) less what only
- * organisers use. Every change goes through /api/mobile.
+ * website's (Deuce-repo/src/lib/data/games.ts, GAME_SELECT): an event's game
+ * carries its organiser, who hosts without a seat (00046), and its event. Every change goes through /api/mobile.
  */
 const GAME_SELECT = `
-  id, host_id, sport, surface, indoor, starts_at, minutes,
+  id, host_id, event_id, sport, surface, indoor, starts_at, minutes,
   level_min, level_max, spots, taken, waiting, price_cents, court_booked, title, note, provides,
-  status, cancelled_at, cancelled_reason, filled_at, completed_at, not_played_at,
+  status, cancelled_at, cancelled_reason, cancelled_by_moderator, filled_at, completed_at, not_played_at,
   venue:venues!inner ( id, name, area, address, travel, phone, booking_url, contact_source, is_active, is_verified ),
   players:game_players ( player_id, is_host, attendance,
-    profile:profiles!inner ( id, first_name, last_name, tint, tennis_level, padel_level ) )
+    profile:profiles!inner ( id, first_name, last_name, tint, tennis_level, padel_level ) ),
+  organiser:host_organiser ( id, name, acronym, tint ),
+  event:org_events ( id, title, visibility )
 ` as const;
 
 const gameQuery = () => supabase.from("games").select(GAME_SELECT);

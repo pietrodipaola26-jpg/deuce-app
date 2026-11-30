@@ -22,6 +22,16 @@ export function Row({ label, onPress, danger }: { label: string; onPress?: () =>
   );
 }
 
+/** A row that only states something: a label, and its value under or beside it. */
+export function InfoRow({ label, value }: { label: string; value?: string }) {
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.rowText, { flex: 1 }]}>{label}</Text>
+      {value ? <Text style={styles.value}>{value}</Text> : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   group: { marginBottom: 24 },
   groupTitle: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5, color: colors.inkFaint, textTransform: "uppercase", marginBottom: 8, marginLeft: 4 },
@@ -29,4 +39,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#e3e9e4" },
   rowText: { fontSize: 17, color: colors.ink },
   chevron: { fontSize: 22, color: colors.inkFaint },
+  value: { fontSize: 15, color: colors.inkFaint, marginLeft: 12 },
 });
