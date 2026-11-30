@@ -285,11 +285,95 @@ everything here stays invisible to real users until the founder opens it.
 - **Done:** six Maestro flows in `journeys/`, run with `npm run journeys`
   against the local stack; all six pass end to end. See `journeys/README.md`.
 
-### V2. Parity review — **Opus** — status: todo
+### V2. Parity review — **Opus** — status: in review (`app/parity`)
 - **Needs:** every track above. Walk every website page for players,
   organisers and moderators against the app and list every difference.
+- **Done:** all 34 website pages (the two landing pages left out) compared with
+  the app, from the code: every sentence and label the website shows was
+  checked for in the app, then each page's sections, states and actions were
+  read side by side. Wording that says the same thing differently is not
+  listed. The legal pages are the website's own, opened inside the app, so
+  they match. The differences:
+
+**A. Before submission: a promise or a rule the app does not keep yet**
+1. **The thread of an event game.** The website says "The organiser of this
+   event can read this chat. Otherwise only the players in this game can."
+   The app says only the players can read it. The privacy page promises the
+   thread says so at the top.
+2. **A closed or suspended account.** The website shows the date, the
+   moderator's reason, that the decision is final, and offers to download the
+   data and delete the account. The app shows a short sentence and sends them
+   to the website, so they cannot delete their account in the app, which
+   Apple asks for.
+3. **An organiser's data.** The website's organiser settings has "Download my
+   data"; the app's does not. The privacy page says it is in Settings.
+
+**B. Missing information or actions players will notice**
+4. **Event games.** The game page shows nothing of the event: no "Organised
+   by" with a link to the organisation, no "Part of <event>, for members
+   only", and it says "From the host", "Host brings" and "as the host set it"
+   where the website says organiser. Game cards lack the "members only" tag.
+   The app's game query has no organiser or event fields.
+5. **A cancelled game.** The website says who cancelled it (the host, the
+   organiser or a moderator), the reason, and that it cannot be reopened. The
+   app shows "Cancelled: <reason>".
+6. **A game that is over or under way.** The website shows a status line at
+   the top (Playing now, N spots left, Did not fill, Not confirmed) and, in
+   place of the buttons, "This game has been played. See what is on this
+   week", "This game is not happening. Find another" and the like. The app
+   shows neither on the game page (its cards do have the status).
+7. **A full game.** The website offers "Post a game like this", with "A game
+   at this hour on this court clearly fills." The app does not.
+8. **A player's page.** The website lists the organisations they are a member
+   of ("Member of"). The app does not.
+9. **Posting a game.**
+   - The website only offers a sport the player has a level for ("You have
+     only set a tennis level. Add the other on your profile if you want to
+     host both."). The app offers both.
+   - The website's club picker has a search box, groups clubs within 3 km of
+     campus and further out, and marks clubs not yet confirmed. The app shows
+     every club as a chip.
+   - Once a club is chosen the website shows its details: distance and time
+     from campus, by car, its surfaces, whether it is indoor at that time of
+     year, and a warning if a player added it. The app shows the travel line
+     only.
+10. **Settings.** The website shows "Signed in as <address>", "Member since",
+    and "What you agreed to": the dates you confirmed your age and accepted
+    the rules and terms. The app shows none of it.
+11. **Organiser event form.** The website has "Duplicate game", which saves
+    typing the same game ten times. The app does not.
+
+**C. Smaller: explanations the website gives and the app leaves out**
+12. Sign in: "Still nothing after two tries? Write to <address>" under the
+    code.
+13. Onboarding: "You are signed in as <address>" and "You will appear as
+    <name>".
+14. Report: a line under each reason ("They had a seat and never came.") and,
+    after sending, "What happens now".
+15. Ratings: "You have rated everybody in this game. Thank you." once done.
+16. On a game: as host, "N more people can join" or "It is full, so the
+    thread is the place to sort out the details"; as a player, "Turn up.
+    Afterwards everyone in it says who did, and it goes on your record";
+    editing, "N people have already joined. They are told what you change."
+17. Who is playing, after the game: "turned up" or "did not turn up" next to
+    each name once attendance is settled.
+18. Posting: the hints under the note ("This is the part that fills the
+    game…") and under what the host brings.
+19. The numbers: the eight-week chart of games posted, and the short note
+    under each section.
+
+**Only in the app, and right to be:** the blocked list and feedback as their
+own screens, the report screen's player picker, the thread as its own screen.
+**Only on the website, and right to be:** the landing pages, the signed-out
+game preview (L1 covers links), the cookies page, and the separate sign-up
+page (the app's one sign-in screen does both).
 
 ### V3. Fixes from the founder's feedback — **Sonnet** — status: todo
+- **Do:** the items the founder picks from V2's list (A1 to A3 at least, as
+  they are needed for submission), plus what the founder finds trying the app
+  in the Simulator. A1 and B4 need the game's organiser and event, which the
+  app's game query does not read yet: copy them from
+  `../Deuce-repo/src/lib/data/games.ts`.
 
 ---
 
