@@ -1,0 +1,49 @@
+# The player joins somebody else's game, writes in its thread, is stopped from
+# posting a phone number there (00054), and leaves the game.
+appId: host.exp.Exponent
+name: Join a game and use its thread
+---
+- openLink: ${OPEN_GAME}
+- extendedWaitUntil:
+    visible: "Doubles to join"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Join this game"
+    direction: DOWN
+- tapOn: "Join this game"
+- extendedWaitUntil:
+    visible: "You’re in this game."
+    timeout: 10000
+
+# The thread: an ordinary message goes through...
+# The link is one element, read out with the line under it.
+- scrollUntilVisible:
+    element: "The game thread,.*"
+    direction: DOWN
+    visibilityPercentage: 50
+    centerElement: true
+- tapOn: "The game thread,.*"
+- tapOn: "Message the game.*"
+- inputText: "Hello, see you at the court"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Hello, see you at the court"
+    timeout: 10000
+
+# ...a phone number does not, and the database's sentence is shown as written.
+- tapOn: "Message the game.*"
+- inputText: "Call me on 333 123 4567"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: ".*keep phone numbers, emails and social handles out of the thread.*"
+    timeout: 10000
+- tapOn: "Back"
+
+# Leaving, more than three hours before the start, asks nothing.
+- scrollUntilVisible:
+    element: "Leave this game"
+    direction: DOWN
+- tapOn: "Leave this game"
+- extendedWaitUntil:
+    visible: "Join this game"
+    timeout: 10000

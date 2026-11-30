@@ -40,7 +40,9 @@ owns every rule.** This app has no backend of its own.
 - `startsAt` is Milan wall-clock time, as on the website, never UTC.
 - Show the server's `error` sentence as written; it is written for members.
 - Bocconi addresses only: `@studbocconi.it` is a player. The server enforces it.
-- Before calling anything done: `npm run check` (lint and types).
+- Before calling anything done: `npm run check` (lint and types). After a change
+  to sign in, onboarding, posting, joining, the thread, the after-game steps or
+  deletion, also `npm run journeys` (`journeys/README.md`).
 
 ## Order of work
 

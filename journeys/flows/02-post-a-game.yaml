@@ -1,0 +1,71 @@
+# The player posts a tennis game from the Games tab, finds it in My games,
+# then cancels it with a reason.
+appId: host.exp.Exponent
+name: Post a game
+---
+- tapOn: "Games, tab.*"
+- tapOn: "Post a game"
+- extendedWaitUntil:
+    visible: "What are you playing?"
+    timeout: 10000
+- tapOn: "Tennis"
+
+- scrollUntilVisible:
+    element: ${VENUE_NAME}
+    direction: DOWN
+- tapOn: ${VENUE_NAME}
+- runFlow:
+    when:
+      visible: "Which surface did you book?"
+    commands:
+      - tapOn: "Hard"
+
+# The default time is tomorrow evening, the default length 90 minutes, the
+# levels one either side of the player's own. Two players: singles.
+- scrollUntilVisible:
+    element: "Singles, 2"
+    direction: DOWN
+- tapOn: "Singles, 2"
+- scrollUntilVisible:
+    element: "What does each player pay?"
+    direction: DOWN
+- tapOn:
+    id: "price"
+- inputText: "8"
+- tapOn: "What does each player pay?"
+- scrollUntilVisible:
+    element: "Yes, it's booked"
+    direction: DOWN
+- tapOn: "Yes, it's booked"
+- scrollUntilVisible:
+    element: "Relaxed doubles after class"
+    direction: DOWN
+- tapOn: "Relaxed doubles after class"
+- inputText: "Journey singles"
+- tapOn: "What are you bringing?"
+- tapOn: "Post this game"
+
+# The new game's own page, as its host.
+- extendedWaitUntil:
+    visible: "You are hosting this game."
+    timeout: 15000
+- assertVisible: "Journey singles"
+
+# It is in My games, coming up.
+- tapOn: "Back"
+- tapOn: "My games, tab.*"
+- assertVisible: "Coming up"
+# A game card is one element, read out as "Tennis at <club>, <when>, You are in".
+- assertVisible: "Tennis at .*, You are in"
+
+# Cancel it, with a reason the others would see.
+- tapOn: "Tennis at .*, You are in"
+- scrollUntilVisible:
+    element: "Cancel this game"
+    direction: DOWN
+- tapOn: "Cancel this game"
+- inputText: "Testing the journeys"
+- tapOn: "Cancel the game"
+- extendedWaitUntil:
+    visible: ".*[Cc]ancelled.*"
+    timeout: 10000

@@ -51,7 +51,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "check": "expo lint && tsc --noEmit",
-    "db:types": "cp ../Deuce-repo/src/types/database.types.ts src/types/database.types.ts"
+    "db:types": "cp ../Deuce-repo/src/types/database.types.ts src/types/database.types.ts",
+    "journeys": "node journeys/run.mjs"
   },
   "private": true,
   "description": "Deuce for iOS: tennis and padel for Bocconi students in Milan."

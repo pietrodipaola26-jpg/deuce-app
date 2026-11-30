@@ -1,0 +1,33 @@
+# A game the player had a seat in is over. They say it happened, which opens
+# ratings (half of two players said yes), and rate the host.
+appId: host.exp.Exponent
+name: After the game
+---
+- openLink: ${PAST_GAME}
+- extendedWaitUntil:
+    visible: "Singles, played"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Did this game happen?"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Yes, we played"
+    direction: DOWN
+- tapOn: "Yes, we played"
+# The answer cannot be changed, so the app asks once more.
+- tapOn: "Confirm"
+
+- extendedWaitUntil:
+    visible: "Rate the people you played."
+    timeout: 15000
+# Bring the whole rating box on screen, not just the top of the stars.
+- scrollUntilVisible:
+    element: "Save rating"
+    direction: DOWN
+    centerElement: true
+- tapOn: "4 stars"
+- tapOn: "Level was right"
+- tapOn: "Save rating"
+- extendedWaitUntil:
+    visible: "You gave 4 of 5"
+    timeout: 10000

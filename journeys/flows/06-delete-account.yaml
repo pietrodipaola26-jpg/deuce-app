@@ -1,0 +1,21 @@
+# The player deletes their account from Me, typing DELETE to confirm, and is
+# back at the sign-in screen. The runner then checks the database agrees.
+appId: host.exp.Exponent
+name: Delete the account
+---
+# Out of any game page, back to the tabs.
+- repeat:
+    while:
+      visible: "Back"
+    commands:
+      - tapOn: "Back"
+- tapOn: "Me, tab.*"
+- scrollUntilVisible:
+    element: "Delete my account"
+    direction: DOWN
+- tapOn: "Delete my account"
+- inputText: "DELETE"
+- tapOn: "Delete my account for good"
+- extendedWaitUntil:
+    visible: "Log in with your Bocconi email"
+    timeout: 15000

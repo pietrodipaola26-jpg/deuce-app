@@ -265,6 +265,7 @@ function GameForm({ initial }: { initial?: Game }) {
         placeholder="10"
         keyboardType="decimal-pad"
         error={errors.priceEuros}
+        testID="price"
       />
 
       <Section title="Is the court booked?" error={errors.courtBooked} hint="Players may be less likely to join if the court is not booked yet.">
