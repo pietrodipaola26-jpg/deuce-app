@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
  */
 
 /** Why an account was refused, so the app can send the member to the right screen. */
-export type Reason = "signed_out" | "no_profile" | "closed" | "organiser" | "onboarding";
+export type Reason = "signed_out" | "no_profile" | "closed" | "organiser" | "not_organiser" | "onboarding";
 
 export class ApiError extends Error {
   constructor(

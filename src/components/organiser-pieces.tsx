@@ -1,4 +1,4 @@
-import { Link, router } from "expo-router";
+import { Link } from "expo-router";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
@@ -61,7 +61,8 @@ export function MemberRow({ member: m, first }: { member: OrganiserMember; first
 
   return (
     <View style={[pieces.orgRow, !first && pieces.rule]}>
-      <Pressable onPress={() => router.push({ pathname: "/players/[id]", params: { id: m.playerId } })} style={styles.who}>
+      {/* Not a link: as on the website, an organiser sees a member's name, not their player page (O4). */}
+      <View style={styles.who}>
         <Avatar person={m} size={36} />
         <View style={{ flex: 1 }}>
           <Text style={pieces.orgName} numberOfLines={1}>
@@ -71,7 +72,7 @@ export function MemberRow({ member: m, first }: { member: OrganiserMember; first
             {m.status === "requested" ? `Asked ${formatDayMonth(m.requestedAt)}` : `Member since ${formatDayMonth(m.joinedAt ?? m.requestedAt)}`}
           </Text>
         </View>
-      </Pressable>
+      </View>
       {m.status === "requested" ? (
         <View style={styles.actions}>
           <Small label="Accept" strong disabled={action.isPending} onPress={() => answer(true)} />

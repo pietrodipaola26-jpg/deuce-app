@@ -75,6 +75,8 @@ function Routes() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Home" }} />
           <Stack.Screen name="games/[id]/index" options={{ title: "" }} />
           <Stack.Screen name="games/[id]/thread" options={{ title: "Thread" }} />
+          {/* Players only, as on the website: an organiser has no player pages (O4). */}
+          <Stack.Screen name="players/[id]" options={{ title: "" }} />
           <Stack.Screen name="games/new" options={{ title: "Post a game", presentation: "modal" }} />
           <Stack.Screen name="profile" options={{ title: "Your profile", presentation: "modal" }} />
           <Stack.Screen name="reports" options={{ title: "Report a player" }} />
@@ -84,9 +86,8 @@ function Routes() {
           <Stack.Screen name="events/[id]" options={{ title: "" }} />
           <Stack.Screen name="feedback" options={{ title: "Feedback", presentation: "modal" }} />
         </Stack.Protected>
-        {/* Both a player and an organiser open a player's record and report from it. Last, so neither starts on it. */}
+        {/* Both a player and an organiser report a player (00049). Last, so neither starts on it. */}
         <Stack.Protected guard={stage === "member" || stage === "organiser"}>
-          <Stack.Screen name="players/[id]" options={{ title: "" }} />
           <Stack.Screen name="report" options={{ title: "Report", presentation: "modal" }} />
         </Stack.Protected>
       </Stack>
