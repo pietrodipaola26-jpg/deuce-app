@@ -190,20 +190,21 @@ everything here stays invisible to real users until the founder opens it.
   `"organiser"` gate to `src/lib/api/mobile.ts`. Organiser onboarding too.
   Update `API.md` here. Test each one against the local stack as #53 did.
 
-### O2. Player side: events and organisations — **Sonnet** — status: in review (`app/events`)
+### O2. Player side: events and organisations — **Sonnet** — status: done ([app #20](https://github.com/pietrodipaola26-jpg/deuce-app/pull/20))
 - **Needs:** O1. **Branch:** `app/events`.
 - **Also:** make Home's Memberships rows open the organisation, with "All
   organisations" under them.
 - **Copy:** `src/app/(app)/events`, `src/app/(app)/organisations`, `src/components/events`, `src/components/organiser/membership-button.tsx`.
 
-### O3. Organiser area — **Sonnet** — status: todo
+### O3. Organiser area — **Sonnet** — status: done ([app #21](https://github.com/pietrodipaola26-jpg/deuce-app/pull/21))
+- **Not yet tapped through in the Simulator:** creating a whole new event, cancelling, removing a player, accepting members from the app, deleting the account (all use endpoints O1 tested).
 - **Needs:** O1. **Branch:** `app/organiser`.
 - **Copy:** all of `src/app/(organiser)` and `src/components/organiser`.
 - **Do:** replace `not-here.tsx` for organisers with their own stack: home,
   events (create, add games), members, games, alerts, profile, settings with
   deletion. Organiser onboarding after sign in.
 
-### O4. Permissions review — **Opus** — status: todo
+### O4. Permissions review — **Opus** — status: in progress
 - **Needs:** O1 to O3. Read every new route and screen against the website and
   the database rules; fix or list differences before the founder merges.
 
