@@ -53,6 +53,13 @@ export default function NewEvent() {
     setEditing(games.length);
   }
 
+  /** An exact copy of game i, as the website's "Duplicate game": change what differs. */
+  function duplicateGame(i: number) {
+    if (room <= 0) return;
+    setGames([...games, { ...games[i]!, provides: [...games[i]!.provides] }]);
+    setEditing(games.length);
+  }
+
   function removeGame(i: number) {
     setGames(games.filter((_, j) => j !== i));
     setEditing(Math.max(0, i - 1));
@@ -140,11 +147,18 @@ export default function NewEvent() {
           <View key={i} style={s.open}>
             <View style={s.head}>
               <Text style={s.number}>Game {already + i + 1}</Text>
-              {games.length > 1 ? (
-                <Text style={text.link} onPress={() => removeGame(i)}>
-                  Remove
-                </Text>
-              ) : null}
+              <View style={{ flexDirection: "row", gap: 16 }}>
+                {room > 0 ? (
+                  <Text accessibilityRole="button" style={text.link} onPress={() => duplicateGame(i)}>
+                    Duplicate
+                  </Text>
+                ) : null}
+                {games.length > 1 ? (
+                  <Text accessibilityRole="button" style={text.link} onPress={() => removeGame(i)}>
+                    Remove
+                  </Text>
+                ) : null}
+              </View>
             </View>
             <EventGameFields value={g} venues={venues.data ?? []} onChange={(next) => setGames(games.map((x, j) => (j === i ? next : x)))} />
           </View>

@@ -5,7 +5,9 @@ import { Alert, ScrollView } from "react-native";
 
 import { pieces } from "@/components/org-pieces";
 import { Group, Row } from "@/components/rows";
-import { FormError } from "@/components/ui";
+import { Text } from "@/components/text";
+import { FormError, text } from "@/components/ui";
+import { useMyData } from "@/lib/account";
 import { api, ApiError } from "@/lib/api";
 import { env } from "@/lib/env";
 import { useSession } from "@/lib/session";
@@ -18,6 +20,8 @@ import { useSession } from "@/lib/session";
 export default function OrganiserSettings() {
   const { signOut } = useSession();
   const [error, setError] = useState<string | null>(null);
+  // Download only: an organiser deletes through DELETE /organiser, below.
+  const data = useMyData();
   const legal = (page: string) => WebBrowser.openBrowserAsync(`${env.EXPO_PUBLIC_API_URL}/legal/${page}`);
 
   function confirmDelete() {
@@ -52,12 +56,19 @@ export default function OrganiserSettings() {
       <Group title="Your organisation">
         <Row label="Name, acronym and bio" onPress={() => router.push("/organiser/profile")} />
       </Group>
+      <Group title="Your data">
+        <Text style={[text.small, { paddingHorizontal: 16, paddingTop: 12 }]}>
+          Everything Deuce holds about this account, as one file: the organisation, the terms you accepted, your
+          members and requests, and your alerts.
+        </Text>
+        <Row label={data.busy === "export" ? "Building your file…" : "Download my data"} onPress={data.exportData} />
+      </Group>
       <Group title="The rules">
         <Row label="Organiser terms" onPress={() => legal("organiser-terms")} />
         <Row label="Community rules" onPress={() => legal("community")} />
         <Row label="Privacy" onPress={() => legal("privacy")} />
       </Group>
-      <FormError message={error} />
+      <FormError message={error ?? data.error} />
       <Group>
         <Row label="Log out" onPress={signOut} />
         <Row label="Delete the organiser account" danger onPress={confirmDelete} />

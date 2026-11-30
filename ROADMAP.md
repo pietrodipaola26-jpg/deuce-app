@@ -285,7 +285,7 @@ everything here stays invisible to real users until the founder opens it.
 - **Done:** six Maestro flows in `journeys/`, run with `npm run journeys`
   against the local stack; all six pass end to end. See `journeys/README.md`.
 
-### V2. Parity review — **Opus** — status: in review (`app/parity`)
+### V2. Parity review — **Opus** — status: done ([app #27](https://github.com/pietrodipaola26-jpg/deuce-app/pull/27))
 - **Needs:** every track above. Walk every website page for players,
   organisers and moderators against the app and list every difference.
 - **Done:** all 34 website pages (the two landing pages left out) compared with
@@ -368,12 +368,23 @@ own screens, the report screen's player picker, the thread as its own screen.
 game preview (L1 covers links), the cookies page, and the separate sign-up
 page (the app's one sign-in screen does both).
 
-### V3. Fixes from the founder's feedback — **Sonnet** — status: todo
+### V3. Fixes from the founder's feedback — **Sonnet** — status: in review (`app/parity-fixes`)
 - **Do:** the items the founder picks from V2's list (A1 to A3 at least, as
   they are needed for submission), plus what the founder finds trying the app
   in the Simulator. A1 and B4 need the game's organiser and event, which the
   app's game query does not read yet: copy them from
   `../Deuce-repo/src/lib/data/games.ts`.
+- **Done (the founder chose A and B, all 11):** every item fixed and seen on
+  the Simulator: the event thread's notice on the game page and at the top of
+  the thread (A1); the closed or suspended screen with the date, the reason,
+  the download and the in-app deletion, which a suspended account used
+  successfully (A2); the organiser's "Download my data" (A3); the organiser and
+  event on a game and its card (B4); who cancelled (B5); the status chip and
+  the end-of-game line (B6); "Post a game like this" (B7); "Member of" (B8);
+  the post form's sports, club search and groups, club details, surface and
+  roof lines, with clubs now sorted nearest first as the hint already said
+  (B9); "Signed in as" and "What you agreed to" (B10); "Duplicate" in the
+  event form (B11). All six journeys pass. Group C is left for later.
 
 ---
 

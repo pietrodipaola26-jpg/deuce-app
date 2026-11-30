@@ -125,6 +125,15 @@ export default function Thread() {
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.list}
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+          ListHeaderComponent={
+            // Who else reads this, said at the top as the privacy page promises (00047).
+            game?.organiser ? (
+              <Text style={[text.small, styles.notice]}>
+                The organiser of this event, {game.organiser.name}, can read this chat. Otherwise only the players in
+                this game can.
+              </Text>
+            ) : undefined
+          }
           renderItem={({ item }) => (
             <Bubble
               message={item}
@@ -222,6 +231,7 @@ function Bubble({ message, mine, onRemove }: { message: Message; mine: boolean; 
 }
 
 const styles = StyleSheet.create({
+  notice: { textAlign: "center", marginBottom: 12, paddingHorizontal: 12 },
   page: { flex: 1, backgroundColor: colors.paper },
   list: { padding: 16, gap: 12, flexGrow: 1 },
   empty: { textAlign: "center", marginTop: 40, paddingHorizontal: 24 },

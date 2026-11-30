@@ -12,6 +12,7 @@ import { ApiError } from "@/lib/api";
 import { useSetBlock } from "@/lib/blocks";
 import { SuspendControl } from "@/components/moderator-controls";
 import { playerName } from "@/lib/format";
+import { usePlayerOrganisations } from "@/lib/organisations";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
@@ -28,6 +29,7 @@ export default function Player() {
   const { profile: me } = useSession();
   const isMe = me?.id === id;
   const block = useSetBlock();
+  const memberships = usePlayerOrganisations(id);
 
   const player = useQuery({
     queryKey: ["player", id],
@@ -92,6 +94,20 @@ export default function Player() {
       </View>
 
       {p.bio ? <Text style={[text.body, { marginTop: 20 }]}>{p.bio}</Text> : null}
+
+      {memberships.data && memberships.data.length > 0 ? (
+        <View style={{ marginTop: 20 }}>
+          <Text style={styles.memberOf}>Member of</Text>
+          {memberships.data.map((o) => (
+            <Link key={o.id} href={{ pathname: "/organisations/[id]", params: { id: o.id } }} asChild>
+              <Pressable accessibilityRole="link" style={styles.org}>
+                <Avatar person={{ first_name: o.name, last_name: null, tint: o.tint, label: o.acronym }} size={26} />
+                <Text style={text.link}>{o.name}</Text>
+              </Pressable>
+            </Link>
+          ))}
+        </View>
+      ) : null}
 
       <View style={styles.meaning}>
         <View style={styles.meaningHead}>
@@ -187,6 +203,8 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  memberOf: { fontSize: 12, fontWeight: "700", letterSpacing: 0.5, textTransform: "uppercase", color: colors.inkFaint, marginBottom: 8 },
+  org: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 5 },
   eyebrow: { textAlign: "center", marginBottom: 12, fontSize: 13, fontWeight: "700", letterSpacing: 0.5, color: colors.inkFaint, textTransform: "uppercase" },
   meaning: { marginTop: 20, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: "#e3e9e4", padding: 16, gap: 8 },
   meaningHead: { flexDirection: "row", alignItems: "center", gap: 8 },

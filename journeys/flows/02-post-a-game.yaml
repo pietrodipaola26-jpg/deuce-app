@@ -10,10 +10,11 @@ name: Post a game
     timeout: 10000
 - tapOn: "Tennis"
 
+# Each club is one row, read out as "<name>, <km> · <minutes by car> · <area>".
 - scrollUntilVisible:
-    element: ${VENUE_NAME}
+    element: "${VENUE_NAME},.*"
     direction: DOWN
-- tapOn: ${VENUE_NAME}
+- tapOn: "${VENUE_NAME},.*"
 - runFlow:
     when:
       visible: "Which surface did you book?"
