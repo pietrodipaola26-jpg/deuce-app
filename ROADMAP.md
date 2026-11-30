@@ -213,13 +213,13 @@ everything here stays invisible to real users until the founder opens it.
 
 ## Track M: moderator tools and numbers
 
-### M1. Server: moderation and numbers — **Opus** — status: in review ([deuce #64](https://github.com/pietrodipaola26-jpg/deuce/pull/64); routes in `API.md`)
+### M1. Server: moderation and numbers — **Opus** — status: done ([deuce #64](https://github.com/pietrodipaola26-jpg/deuce/pull/64))
 - **Repository:** deuce. **Branch:** `mobile/moderation`, from `mobile/game-endpoints`.
 - **Do:** routes for `src/lib/actions/moderation.ts` and the reads in
   `src/lib/data/moderation.ts` and `numbers.ts`, moderator only, checked in
   the database (`is_moderator()`), not only in the route.
 
-### M2. App: moderator screens and numbers — **Sonnet** — status: todo
+### M2. App: moderator screens and numbers — **Sonnet** — status: in review (`app/moderation`)
 - **Needs:** M1. **Branch:** `app/moderation`.
 - **Copy:** `src/app/(app)/moderator`, `src/app/(app)/numbers`,
   `src/app/(app)/players/[id]/moderator-controls.tsx`.

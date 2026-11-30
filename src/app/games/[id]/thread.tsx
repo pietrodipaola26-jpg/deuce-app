@@ -5,6 +5,8 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable,
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useGame } from "@/lib/games";
+import { confirmRemoveMessage } from "@/components/moderator-controls";
+import { useModeratorAction } from "@/lib/moderation";
 import { Avatar } from "@/components/avatar";
 import { Text, TextInput } from "@/components/text";
 import { FormError, text } from "@/components/ui";
@@ -48,6 +50,9 @@ export default function Thread() {
   // website), so the box goes when writing would fail.
   const game = useGame(id).data;
   const closed = !!game && threadClosed(game);
+  // A moderator reading a reported game's thread is not in it, and cannot write (M2).
+  const reading = !!game && !!profile?.is_moderator && !game.players.some((p) => p.player_id === profile.id);
+  const removal = useModeratorAction();
 
   const messages = useQuery({
     queryKey: ["thread", id],
@@ -120,7 +125,23 @@ export default function Thread() {
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.list}
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
-          renderItem={({ item }) => <Bubble message={item} mine={item.sender_id === profile?.id} />}
+          renderItem={({ item }) => (
+            <Bubble
+              message={item}
+              mine={item.sender_id === profile?.id}
+              onRemove={
+                profile?.is_moderator && !item.is_system && !item.removed_at
+                  ? () =>
+                      confirmRemoveMessage((reason) =>
+                        removal.mutate(
+                          { method: "DELETE", path: `/messages/${item.id}`, body: { reason } },
+                          { onError: (e) => setError(e instanceof ApiError ? e.message : "We could not remove that message.") },
+                        ),
+                      )
+                  : undefined
+              }
+            />
+          )}
           ListEmptyComponent={
             messages.isPending ? (
               <ActivityIndicator style={{ marginTop: 40 }} color={colors.inkFaint} />
@@ -135,7 +156,11 @@ export default function Thread() {
         />
         <View style={styles.composer}>
           <FormError message={error} />
-          {closed ? (
+          {reading ? (
+            <Text style={[text.small, styles.closed]}>
+              You are reading this as a moderator. Hold a message to remove it.
+            </Text>
+          ) : closed ? (
             <Text style={[text.small, styles.closed]}>
               This thread closed a day after the game. It stays readable, and it cannot be added to.
             </Text>
@@ -168,7 +193,7 @@ export default function Thread() {
   );
 }
 
-function Bubble({ message, mine }: { message: Message; mine: boolean }) {
+function Bubble({ message, mine, onRemove }: { message: Message; mine: boolean; onRemove?: () => void }) {
   const when = `${formatDay(message.created_at)} ${formatTime(message.created_at)}`;
   if (message.is_system) {
     return <Text style={styles.system}>{message.body}</Text>;
@@ -181,11 +206,16 @@ function Bubble({ message, mine }: { message: Message; mine: boolean }) {
           <Text style={styles.name}>{message.sender ? playerName(message.sender) : "A player"}</Text>
         </View>
       ) : null}
-      <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
+      <Pressable
+        onLongPress={onRemove}
+        disabled={!onRemove}
+        accessibilityHint={onRemove ? "Hold to remove this message, as a moderator" : undefined}
+        style={[styles.bubble, mine ? styles.mine : styles.theirs]}
+      >
         <Text style={[styles.body, message.removed_at ? styles.removed : null]}>
           {message.removed_at ? "Removed by a moderator." : message.body}
         </Text>
-      </View>
+      </Pressable>
       <Text style={styles.when}>{when}</Text>
     </View>
   );
