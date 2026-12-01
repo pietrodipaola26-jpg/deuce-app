@@ -408,10 +408,24 @@ setup (merge the pull requests, push the migrations, set the push secret and
   and review notes (LISTING.md), and the App Privacy answers
   (PRIVACY-LABELS.md).
 
-**Still open:** the Apple Developer account and trader declaration; a support
-URL with a contact address (`APP_CONTACT_EMAIL` in production, or a `/support`
-page on the website); the production environment variables on expo.dev; the
-6.9-inch screenshots; then the first build, TestFlight and submission.
+**Done on 1 December:** the website's help page `/support`, the App Store's
+support URL ([deuce #65](https://github.com/pietrodipaola26-jpg/deuce/pull/65));
+five 6.9-inch screenshots from the demo community in `~/Deuce/app-store/screenshots/`.
+
+**Found while taking them, to fix before submitting:** the demo community is
+not sealed from organisations and events. 00056 hides them with restrictive
+policies on `organisers` and `org_events`, but the app and the website read
+them through security-definer functions that skip those policies
+(`list_organisers`, `list_events`, `get_event`, `organiser_profile`,
+`player_organisations`), and `request_membership` lets a demo account ask to
+join a real organisation. A migration should make each of them answer nothing
+to, or refuse, a sandbox account. Also: the demo seeding put a hard-court game
+at a clay-only club.
+
+**Still open:** the sandbox fix above; the Apple Developer account and trader
+declaration; `APP_CONTACT_EMAIL` in production so `/support` shows an address;
+the production environment variables on expo.dev; then the first build,
+TestFlight and submission.
 
 ---
 
