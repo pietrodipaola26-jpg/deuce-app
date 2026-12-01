@@ -51,7 +51,10 @@ Two sessions must never write the same number. Use the one given in the task.
 | 00054 | S2 message filter |
 | 00055 | S3 rate limits in the database |
 | 00056 | S4 reviewer account |
-| 00057 to 00059 | spare: claim one here before using it |
+| 00057 | S5 rate counts expire |
+| 00058 | O4 membership request limit |
+| 00059 | the demo sealed from organisations and events ([deuce #66](https://github.com/pietrodipaola26-jpg/deuce/pull/66)) |
+| 00060 onwards | spare: claim one here before using it |
 
 ### Models
 
@@ -412,7 +415,7 @@ setup (merge the pull requests, push the migrations, set the push secret and
 support URL ([deuce #65](https://github.com/pietrodipaola26-jpg/deuce/pull/65));
 five 6.9-inch screenshots from the demo community in `~/Deuce/app-store/screenshots/`.
 
-**Found while taking them, to fix before submitting:** the demo community is
+**Found while taking them, fixed in [deuce #66](https://github.com/pietrodipaola26-jpg/deuce/pull/66) (00059):** the demo community was
 not sealed from organisations and events. 00056 hides them with restrictive
 policies on `organisers` and `org_events`, but the app and the website read
 them through security-definer functions that skip those policies
@@ -422,7 +425,7 @@ join a real organisation. A migration should make each of them answer nothing
 to, or refuse, a sandbox account. Also: the demo seeding put a hard-court game
 at a clay-only club.
 
-**Still open:** the sandbox fix above; the Apple Developer account and trader
+**Still open:** merging deuce #66 and pushing 00059; the Apple Developer account and trader
 declaration; `APP_CONTACT_EMAIL` in production so `/support` shows an address;
 the production environment variables on expo.dev; then the first build,
 TestFlight and submission.
