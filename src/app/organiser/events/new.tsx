@@ -175,8 +175,8 @@ export default function NewEvent() {
 }
 
 const s = StyleSheet.create({
-  open: { borderWidth: 1, borderColor: "#e3e9e4", borderRadius: 16, padding: 14, marginBottom: 12, backgroundColor: colors.surface },
-  closed: { borderWidth: 1, borderColor: "#e3e9e4", borderRadius: 16, padding: 14, marginBottom: 10, backgroundColor: colors.surface, gap: 2 },
+  open: { borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14, marginBottom: 12, backgroundColor: colors.surface },
+  closed: { borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14, marginBottom: 10, backgroundColor: colors.surface, gap: 2 },
   head: { flexDirection: "row", justifyContent: "space-between", marginBottom: 12 },
   number: { fontSize: 15, fontWeight: "700", color: colors.ink },
 });

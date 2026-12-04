@@ -138,9 +138,9 @@ function KindIcon({ kind, color }: { kind: string; color: string }) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   list: { padding: 16, paddingBottom: 40 },
-  rule: { height: StyleSheet.hairlineWidth, backgroundColor: "#dfe6e1" },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   row: { flexDirection: "row", gap: 12, paddingVertical: 14, alignItems: "flex-start" },
-  icon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "#f0f5ed" },
+  icon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.chip },
   iconNew: { backgroundColor: colors.court },
   body: { fontSize: 16, lineHeight: 22, color: colors.inkSoft },
   unread: { color: colors.ink, fontWeight: "600" },

@@ -25,7 +25,8 @@ owns every rule.** This app has no backend of its own.
 
 - `npm run db:types` copies `database.types.ts` from `../Deuce-repo` after a
   migration changes it.
-- Colours are copied in `src/constants/theme.ts`; the website's are the original.
+- Colours live in `src/constants/theme.ts` and are the app's own (the
+  Floodlight redesign, ROADMAP track R); they no longer copy the website's.
 - Wording the member reads (levels, rules, legal text) follows
   `../Deuce-repo/PRODUCT_SPEC.md` and `../Deuce-repo/src/content/legal.ts`.
 - What the product is and the rules it keeps: `../Deuce-repo/PRODUCT_SPEC.md`.

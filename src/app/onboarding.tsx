@@ -106,6 +106,8 @@ export default function Onboarding() {
 
   return (
     <Screen
+      // A new step starts at its top, not where the last one was scrolled to.
+      key={step}
       bare
       footer={
         <>

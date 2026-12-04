@@ -403,6 +403,39 @@ page (the app's one sign-in screen does both).
 
 ---
 
+## Track R: the Floodlight redesign
+
+The look from the design canvas (chalk ground, night cards, acid green, clay for
+what is urgent), built in six pull requests. The app's colours now differ from
+the website's on purpose; the fonts stay the same. Dropped from the canvas: the
+map button, a "Featured" event (the next event shows instead), the "Usually
+plays…" line, the numbers funnel, deltas and period switch, and the booking
+link. Others still see only a player's rating, games played and games hosted
+(00037). The walking time stays, worked out from the distance in km.
+
+### R1. Foundations — **Opus** — status: in review (`app/redesign-foundations`)
+- **Do:** the colours in `src/constants/theme.ts` (same names, new values, a few
+  new ones), the hardcoded greys and reds swapped for them, the shared pieces
+  (`ui.tsx`, `rows.tsx`, `status-chip.tsx`), the floating tab bar
+  (`src/components/dock.tsx`) for players and organisers, and the headers.
+
+### R2. Getting in — **Opus** — status: not started (`app/redesign-getting-in`)
+- **Do:** the animated landing before sign-in, then sign-in, the code, onboarding,
+  "no connection" and "closed".
+
+### R3. Playing — **Opus** — status: not started (`app/redesign-playing`)
+- **Do:** Home, the games feed, a game, posting, the thread. Keeps the walking time.
+
+### R4. Discover and you — **Sonnet** — status: not started (`app/redesign-you`)
+- **Do:** events, organisations, my games, alerts, Me, a player's page (rating,
+  games played and games hosted only, for others).
+
+### R5. After the game and safety — **Sonnet** — status: not started (`app/redesign-after`)
+- **Do:** the after-game steps, reporting, blocking, the moderator screens and numbers.
+
+### R6. Organiser screens — **Sonnet** — status: not started (`app/redesign-organiser`)
+- **Do:** the organiser's home, events, members and settings.
+
 ## Publishing (after the founder signs off on V)
 
 Not to start before then. Apple Developer account and trader declaration; EAS

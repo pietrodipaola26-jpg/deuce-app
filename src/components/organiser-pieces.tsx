@@ -104,7 +104,7 @@ export function Small({ label, onPress, strong, danger, disabled }: { label: str
 const styles = StyleSheet.create({
   who: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
   actions: { flexDirection: "row", gap: 6 },
-  small: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: "#cfd8d1" },
+  small: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: colors.line },
   smallStrong: { backgroundColor: colors.court, borderColor: colors.court },
   smallText: { fontSize: 13, fontWeight: "600", color: colors.ink },
 });

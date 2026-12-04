@@ -52,7 +52,7 @@ function Routes() {
           headerShadowVisible: false,
           headerStyle: { backgroundColor: colors.paper },
           headerTintColor: colors.ink,
-          headerTitleStyle: { fontFamily: face("display", 600) },
+          headerTitleStyle: { fontFamily: face("display", 700), fontSize: 17 },
           headerBackButtonDisplayMode: "minimal",
           contentStyle: { backgroundColor: colors.paper },
         }}

@@ -169,8 +169,8 @@ export function GameCard({ game, mine, badge }: { game: Game; mine: boolean; bad
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: "#e2eadf", overflow: "hidden" },
-  top: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 8, paddingHorizontal: 16, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#e2eadf" },
+  card: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.line, overflow: "hidden" },
+  top: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 8, paddingHorizontal: 16, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.line },
   status: { marginLeft: "auto" },
   fact: { flexDirection: "row", alignItems: "center", gap: 6 },
   sport: { fontSize: 14, fontWeight: "500", color: colors.ink },
@@ -190,6 +190,6 @@ const styles = StyleSheet.create({
   host: { flexDirection: "row", gap: 10 },
   small: { fontSize: 12, color: colors.inkFaint },
   warning: { fontSize: 12, lineHeight: 18, color: colors.warn },
-  going: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderTopColor: "#e2eadf", paddingTop: 14 },
+  going: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 14 },
   count: { fontFamily: "display", fontSize: 12, fontWeight: "500", color: colors.inkFaint },
 });

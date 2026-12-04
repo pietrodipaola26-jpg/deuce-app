@@ -77,7 +77,7 @@ export function confirmRemoveMessage(run: (reason: string) => void) {
 }
 
 const s = StyleSheet.create({
-  box: { marginTop: 24, borderWidth: 1, borderColor: "#e3e9e4", borderRadius: 16, padding: 14, gap: 6, backgroundColor: colors.surface },
+  box: { marginTop: 24, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14, gap: 6, backgroundColor: colors.surface },
   title: { fontSize: 15, fontWeight: "700", color: colors.ink },
   small: { fontSize: 13, lineHeight: 18, color: colors.inkSoft },
 });

@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 
+import { Dock } from "@/components/dock";
 import { face } from "@/constants/fonts";
 import { colors } from "@/constants/theme";
 import { useAlerts } from "@/lib/alerts";
@@ -18,19 +19,7 @@ export default function TabsLayout() {
   const unread = alerts.data?.filter((a) => !a.read_at).length ?? 0;
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.paper },
-        headerTintColor: colors.ink,
-        headerTitleStyle: { fontFamily: face("display", 600) },
-        tabBarLabelStyle: { fontFamily: face("text", 600) },
-        sceneStyle: { backgroundColor: colors.paper },
-        tabBarStyle: { backgroundColor: colors.surface },
-        tabBarActiveTintColor: colors.courtText,
-        tabBarInactiveTintColor: colors.inkFaint,
-      }}
-    >
+    <Tabs tabBar={(props) => <Dock {...props} />} screenOptions={tabScreenOptions}>
       <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: icon("house") }} />
       <Tabs.Screen name="games" options={{ title: "Games", tabBarIcon: icon("sportscourt") }} />
       <Tabs.Screen name="events" options={{ title: "Events", tabBarIcon: icon("flag") }} />
@@ -40,15 +29,24 @@ export default function TabsLayout() {
         options={{
           title: "Alerts",
           tabBarIcon: icon("bell"),
-          // The website's count badge: court green, "9+" past nine.
+          // The count, "9+" past nine; the dock draws it as a clay bubble.
           tabBarBadge: unread === 0 ? undefined : unread > 9 ? "9+" : unread,
-          tabBarBadgeStyle: { backgroundColor: colors.court, color: colors.ink, fontFamily: face("display", 600) },
         }}
       />
       <Tabs.Screen name="settings" options={{ title: "Settings", tabBarLabel: "Me", tabBarIcon: icon("person") }} />
     </Tabs>
   );
 }
+
+/** A tab's header: the page's title on the left, large, on the chalk ground. */
+const tabScreenOptions = {
+  headerShadowVisible: false,
+  headerStyle: { backgroundColor: colors.paper },
+  headerTintColor: colors.ink,
+  headerTitleAlign: "left",
+  headerTitleStyle: { fontFamily: face("display", 800), fontSize: 26, letterSpacing: -0.8 },
+  sceneStyle: { backgroundColor: colors.paper },
+} as const;
 
 function icon(name: SymbolViewProps["name"]) {
   function TabIcon({ color, size }: { color: SymbolViewProps["tintColor"]; size: number }) {

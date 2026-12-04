@@ -230,9 +230,9 @@ const styles = StyleSheet.create({
   person: { flexDirection: "row", alignItems: "center", gap: 8 },
   game: { backgroundColor: colors.paper, borderRadius: 12, padding: 10, gap: 4 },
   link: { fontSize: 14, fontWeight: "600", color: colors.courtText, textDecorationLine: "underline" },
-  decide: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#dfe6e1", paddingTop: 12, gap: 8 },
-  option: { borderWidth: 2, borderColor: "#e3e9e4", borderRadius: 14, padding: 10, gap: 2 },
+  decide: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingTop: 12, gap: 8 },
+  option: { borderWidth: 2, borderColor: colors.line, borderRadius: 14, padding: 10, gap: 2 },
   optionOn: { borderColor: colors.courtText, backgroundColor: colors.courtWash },
-  input: { minHeight: 80, borderWidth: 1, borderColor: "#cfd8d1", borderRadius: 12, padding: 12, fontSize: 15, color: colors.ink, textAlignVertical: "top", backgroundColor: colors.surface },
+  input: { minHeight: 80, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, fontSize: 15, color: colors.ink, textAlignVertical: "top", backgroundColor: colors.surface },
   done: { fontSize: 14, color: colors.courtText, fontWeight: "600" },
 });

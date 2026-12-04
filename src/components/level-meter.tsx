@@ -37,7 +37,7 @@ export function LevelMeter({ min, max }: { min: number; max: number }) {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },
   bars: { flexDirection: "row", alignItems: "flex-end", gap: 3 },
-  bar: { width: 5, borderRadius: 2, backgroundColor: "#e2eadf" },
+  bar: { width: 5, borderRadius: 2, backgroundColor: colors.line },
   on: { backgroundColor: colors.courtText },
   words: { flexShrink: 1, fontSize: 14, color: colors.inkSoft },
   number: { fontFamily: "display", fontWeight: "500", color: colors.ink },

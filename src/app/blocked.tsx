@@ -67,10 +67,10 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
   content: { padding: 20, paddingBottom: 48 },
   lead: { fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  list: { marginTop: 20, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: "#e3e9e4" },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#e3e9e4" },
+  list: { marginTop: 20, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.line },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   name: { fontSize: 15, fontWeight: "600", color: colors.ink },
   since: { marginTop: 2, fontSize: 12, color: colors.inkFaint },
-  unblock: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: "#cfd8d1" },
+  unblock: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.line },
   unblockText: { fontSize: 14, fontWeight: "600", color: colors.ink },
 });
