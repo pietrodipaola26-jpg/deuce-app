@@ -82,7 +82,7 @@ Two sessions must never write the same number. Use the one given in the task.
 | Merge deuce #54 (brings #53's endpoints to `main`) | the app working against the live site | done |
 | Approve the privacy wording in deuce #54, before merging it | P1 | done (merged with #54) |
 | Create a free Expo account, share the project id | P1 real delivery, publishing | done ([app #13](https://github.com/pietrodipaola26-jpg/deuce-app/pull/13)) |
-| Apple Developer account + EU trader declaration | L1, publishing | todo |
+| Apple Developer account + EU trader declaration | L1, publishing | enrolled 4 December 2026, Team ID 32JLX9SZSC; trader declaration once Apple approves |
 | Push each migration after its pull request is merged | P1, S1 to S4 | ongoing: 00052 and 00053 pushed; push secret and `private.push_config` set |
 
 ---
@@ -271,11 +271,23 @@ everything here stays invisible to real users until the founder opens it.
 
 ## Track L: links into the app
 
-### L1. Universal links — **Sonnet** — status: todo
+### L1. Universal links — **Sonnet** — status: in review (`app/links`, deuce `mobile/aasa`)
 - **Needs:** the Apple Team ID. **Branches:** `app/links`, `mobile/aasa` in deuce.
 - **Do:** `deucematch.uk/games/<id>`, `/players/<id>` and event links open the
   app; `apple-app-site-association` served by the website; `associatedDomains`
   in `app.json`.
+- **Done:** the website serves `/.well-known/apple-app-site-association` for
+  `32JLX9SZSC.uk.deucematch.app`: one game, player, event and organisation open
+  the app; posting and editing a game, sign in, the legal pages and
+  `/auth/callback` stay on the website. `app.json` has
+  `applinks:deucematch.uk`. A link opened signed out, or before onboarding, is
+  remembered (`src/app/+native-intent.tsx`, `src/lib/pending-link.ts`) and
+  opened after sign in, over the tabs. Seen in Expo Go: game and player links
+  with the app open, signed in and signed out. **Not seen yet:** a real
+  https link (Associated Domains need the app's own build, not Expo Go), and
+  a link that starts a closed app (in Expo Go it opened Home, without the app
+  ever seeing the link). Check both on the first TestFlight build: tap a
+  deucematch.uk game link in Notes or Messages with the app closed.
 
 ---
 
@@ -425,10 +437,10 @@ join a real organisation. A migration should make each of them answer nothing
 to, or refuse, a sandbox account. Also: the demo seeding put a hard-court game
 at a clay-only club.
 
-**Still open:** merging deuce #66 and pushing 00059; the Apple Developer account and trader
-declaration; `APP_CONTACT_EMAIL` in production so `/support` shows an address;
-the production environment variables on expo.dev; then the first build,
-TestFlight and submission.
+**Still open:** the trader declaration once Apple approves the membership;
+L1 in review; the production environment variables on expo.dev; then the
+first build, TestFlight and submission. (Done since: deuce #66 merged and
+00059 pushed; `APP_CONTACT_EMAIL` set in production.)
 
 ---
 

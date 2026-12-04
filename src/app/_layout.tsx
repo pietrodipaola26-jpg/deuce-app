@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { router, Stack, usePathname, type Href } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { face, fontFiles } from "@/constants/fonts";
 import { colors } from "@/constants/theme";
 import { useGameNudges } from "@/lib/alerts";
+import { linkShown, takeLink } from "@/lib/pending-link";
 import { usePush } from "@/lib/push";
 import { SessionProvider, useSession } from "@/lib/session";
 
@@ -25,6 +26,14 @@ const queryClient = new QueryClient({
  */
 function Routes() {
   const { stage } = useSession();
+  const pathname = usePathname();
+
+  // A link whose page opened straight away is done with (L1). Only for a
+  // member: signed out, the router passes through the link's path for a moment
+  // before the guard sends them to sign in, and the link must survive that.
+  useEffect(() => {
+    if (stage === "member") linkShown(pathname);
+  }, [pathname, stage]);
 
   // A font that fails to load is no reason to stay on the splash screen.
   const [fontsLoaded, fontsError] = useFonts(fontFiles);
@@ -107,13 +116,35 @@ function MemberEffects() {
   const { profile } = useSession();
   usePush(profile?.id);
   useGameNudges(profile?.id);
+  usePendingLink();
   return null;
+}
+
+/**
+ * A deucematch.uk link that opened the app before its page could be shown,
+ * because the person had to sign in or onboard first (L1,
+ * `src/lib/pending-link.ts`). Opened over the tabs once they are a member, after
+ * the stack has moved to them, so Back returns to the feed.
+ */
+function usePendingLink() {
+  const pathname = usePathname();
+  useEffect(() => {
+    const link = takeLink();
+    // Already on it: the app opened there because they were signed in.
+    if (!link || link === pathname.toLowerCase()) return;
+    const t = setTimeout(() => router.push(link as Href), 0);
+    return () => clearTimeout(t);
+    // Once, when they become a member: not again on every screen they open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 }
 
 /** An organiser gets its alerts as push too (O3); the game nudges are for players. */
 function OrganiserEffects() {
   const { profile } = useSession();
   usePush(profile?.id);
+  // An organiser has none of the pages a link opens (O4): it starts on its home.
+  useEffect(() => void takeLink(), []);
   return null;
 }
 

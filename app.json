@@ -10,6 +10,9 @@
     "ios": {
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "uk.deucematch.app",
+      "associatedDomains": [
+        "applinks:deucematch.uk"
+      ],
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
