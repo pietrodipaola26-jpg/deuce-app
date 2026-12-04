@@ -419,15 +419,26 @@ link. Others still see only a player's rating, games played and games hosted
   (`ui.tsx`, `rows.tsx`, `status-chip.tsx`), the floating tab bar
   (`src/components/dock.tsx`) for players and organisers, and the headers.
 
-### R2. Getting in — **Opus** — status: in review ([app #36](https://github.com/pietrodipaola26-jpg/deuce-app/pull/36))
+### R2. Getting in — **Opus** — status: done ([app #36](https://github.com/pietrodipaola26-jpg/deuce-app/pull/36))
 - **Do:** the animated landing before sign-in, then sign-in, the code, onboarding,
   "no connection" and "closed".
 - **Kept from before:** the closed page has no appeal (the canvas's "Write to
   the moderators" is left out), and "no connection" promises no automatic retry.
   The organiser's first-run setup moves with R6.
 
-### R3. Playing — **Opus** — status: not started (`app/redesign-playing`)
+### R3. Playing — **Opus** — status: in review (`app/redesign-playing`)
 - **Do:** Home, the games feed, a game, posting, the thread. Keeps the walking time.
+- **How the walk is worked out:** "about N min on foot" only within 3 km of
+  campus (km × 1.3 for the streets, at 5 km/h); further away it says the km, as
+  the website does. Home's "Leave campus by" is the start, less the walk and
+  three minutes, rounded down to five.
+- **Kept from before:** every label the journeys read ("Join this game",
+  "Hello, Pia.", the thread's spoken label), the thread's privacy notice word
+  for word (00047), and the booking site under the club, which predates the
+  canvas. Post a game sits beside the sport switch, not in the header, where
+  Expo Go's own button would cover it during the journeys.
+- **New, with no server change:** the member's avatar colour (`tint`) is read
+  with their profile, and a game's club comes with its coordinates.
 
 ### R4. Discover and you — **Sonnet** — status: not started (`app/redesign-you`)
 - **Do:** events, organisations, my games, alerts, Me, a player's page (rating,

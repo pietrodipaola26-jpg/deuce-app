@@ -30,6 +30,8 @@ export type Profile = {
   id: string;
   first_name: string | null;
   last_name: string | null;
+  /** The avatar colour, 0 to 7. */
+  tint: number;
   account_type: "player" | "organiser";
   community_id: string;
   tennis_level: number | null;
@@ -102,7 +104,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, first_name, last_name, account_type, community_id, tennis_level, padel_level, onboarded_at, banned_at, suspended_at, closed_at, is_moderator")
+      .select("id, first_name, last_name, tint, account_type, community_id, tennis_level, padel_level, onboarded_at, banned_at, suspended_at, closed_at, is_moderator")
       .eq("id", userId)
       .maybeSingle();
     if (data) {

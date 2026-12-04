@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { Text } from "@/components/text";
 import { colors } from "@/constants/theme";
 
-export type ChipTone = "plain" | "accent" | "live" | "danger" | "warn";
+export type ChipTone = "plain" | "accent" | "live" | "danger" | "warn" | "ink";
 
 /** The small status pill on a game, an event or a row. */
 export function StatusChip({ label, tone = "plain" }: { label: string; tone?: ChipTone }) {
@@ -20,4 +20,5 @@ const tones = StyleSheet.create({
   live: { color: colors.ink, backgroundColor: colors.court },
   danger: { color: colors.danger, backgroundColor: colors.dangerWash },
   warn: { color: colors.warn, backgroundColor: colors.warnWash },
+  ink: { color: colors.court, backgroundColor: colors.band },
 });
