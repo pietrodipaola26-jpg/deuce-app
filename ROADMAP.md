@@ -82,7 +82,7 @@ Two sessions must never write the same number. Use the one given in the task.
 | Merge deuce #54 (brings #53's endpoints to `main`) | the app working against the live site | done |
 | Approve the privacy wording in deuce #54, before merging it | P1 | done (merged with #54) |
 | Create a free Expo account, share the project id | P1 real delivery, publishing | done ([app #13](https://github.com/pietrodipaola26-jpg/deuce-app/pull/13)) |
-| Apple Developer account + EU trader declaration | L1, publishing | enrolled 4 December 2026, Team ID 32JLX9SZSC; trader declaration once Apple approves |
+| Apple Developer account + EU trader declaration | L1, publishing | done: enrolled 4 December 2026 (Team ID 32JLX9SZSC), declared a non-trader |
 | Push each migration after its pull request is merged | P1, S1 to S4 | ongoing: 00052 and 00053 pushed; push secret and `private.push_config` set |
 
 ---
@@ -271,7 +271,7 @@ everything here stays invisible to real users until the founder opens it.
 
 ## Track L: links into the app
 
-### L1. Universal links — **Sonnet** — status: in review (`app/links`, deuce `mobile/aasa`)
+### L1. Universal links — **Sonnet** — status: done ([app #32](https://github.com/pietrodipaola26-jpg/deuce-app/pull/32), [deuce #67](https://github.com/pietrodipaola26-jpg/deuce/pull/67)); two checks wait for TestFlight
 - **Needs:** the Apple Team ID. **Branches:** `app/links`, `mobile/aasa` in deuce.
 - **Do:** `deucematch.uk/games/<id>`, `/players/<id>` and event links open the
   app; `apple-app-site-association` served by the website; `associatedDomains`
@@ -437,10 +437,11 @@ join a real organisation. A migration should make each of them answer nothing
 to, or refuse, a sandbox account. Also: the demo seeding put a hard-court game
 at a clay-only club.
 
-**Still open:** the trader declaration once Apple approves the membership;
-L1 in review; the production environment variables on expo.dev; then the
-first build, TestFlight and submission. (Done since: deuce #66 merged and
-00059 pushed; `APP_CONTACT_EMAIL` set in production.)
+**Still open:** the redesign, then the first build, TestFlight (with L1's two
+checks) and submission. (Done since: deuce #66 merged and 00059 pushed;
+`APP_CONTACT_EMAIL` set in production; L1 merged and the link file live; the
+Apple account, declared a non-trader; the three `EXPO_PUBLIC_` values set on
+expo.dev for `production` and `preview`, on 4 December 2026.)
 
 ---
 
