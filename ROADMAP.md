@@ -413,7 +413,7 @@ plays…" line, the numbers funnel, deltas and period switch, and the booking
 link. Others still see only a player's rating, games played and games hosted
 (00037). The walking time stays, worked out from the distance in km.
 
-### R1. Foundations — **Opus** — status: in review (`app/redesign-foundations`)
+### R1. Foundations — **Opus** — status: in review ([app #35](https://github.com/pietrodipaola26-jpg/deuce-app/pull/35))
 - **Do:** the colours in `src/constants/theme.ts` (same names, new values, a few
   new ones), the hardcoded greys and reds swapped for them, the shared pieces
   (`ui.tsx`, `rows.tsx`, `status-chip.tsx`), the floating tab bar
