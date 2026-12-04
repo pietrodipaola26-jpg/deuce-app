@@ -1,3 +1,5 @@
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+
 import { env } from "@/lib/env";
 import { supabase } from "@/lib/supabase";
 
@@ -35,16 +37,17 @@ export async function api<T = { ok: true }>(method: Method, path: string, body?:
     data: { session },
   } = await supabase.auth.getSession();
 
-  const response = await fetch(`${env.EXPO_PUBLIC_API_URL}/api/mobile${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let { response, data } = await send(method, path, body, session?.access_token);
 
-  const data: unknown = await response.json().catch(() => null);
+  // The server checks the pass with the auth server on every change. A pass that
+  // ran out a moment ago, or that iOS kept from being renewed while the app was
+  // in the background, is renewed here and the change tried once more, so a
+  // member is not asked to sign in again while using the app.
+  if (response.status === 401 && session && (data as { reason?: string } | null)?.reason === "signed_out") {
+    const token = await renew();
+    if (token) ({ response, data } = await send(method, path, body, token));
+  }
+
   if (!response.ok) {
     const d = (data ?? {}) as Record<string, unknown>;
     throw new ApiError(
@@ -57,6 +60,33 @@ export async function api<T = { ok: true }>(method: Method, path: string, body?:
     );
   }
   return data as T;
+}
+
+async function send(method: Method, path: string, body: unknown, token: string | undefined) {
+  const response = await fetch(`${env.EXPO_PUBLIC_API_URL}/api/mobile${path}`, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data: unknown = await response.json().catch(() => null);
+  return { response, data };
+}
+
+/**
+ * A new pass from the saved session, or null. When the auth server refuses the
+ * saved session itself (it was signed out everywhere, or the account was
+ * closed), this phone forgets it too and the sign in screen follows, rather than
+ * leaving a member who can read but not change anything. No connection is not
+ * a refusal: the member stays signed in.
+ */
+async function renew(): Promise<string | null> {
+  const { data, error } = await supabase.auth.refreshSession();
+  if (data.session) return data.session.access_token;
+  if (error && !isAuthRetryableFetchError(error)) await supabase.auth.signOut({ scope: "local" });
+  return null;
 }
 
 /**

@@ -187,6 +187,17 @@ function GameForm({ initial }: { initial?: Game }) {
 
   return (
     <Screen footer={<Button label={initial ? "Save the changes" : "Post this game"} onPress={post} pending={pending} />}>
+      <Field
+        label="Title"
+        optional
+        hint="Shown at the top of the game, and on the link when you share it, even to people without an account. Leave it empty and the game is called by its time and club."
+        value={title}
+        onChangeText={setTitle}
+        placeholder="Relaxed doubles after class"
+        maxLength={60}
+        error={errors.title}
+      />
+
       <Section title="What are you playing?">
         <View style={styles.chips}>
           {/* The sport cannot change once posted: update_game() keeps it. */}
@@ -326,16 +337,6 @@ function GameForm({ initial }: { initial?: Game }) {
       </Section>
 
       <Field
-        label="Title"
-        optional
-        hint="Shown at the top of the game, and on the link when you share it, even to people without an account. Leave it empty and the game is called by its time and club."
-        value={title}
-        onChangeText={setTitle}
-        placeholder="Relaxed doubles after class"
-        maxLength={60}
-        error={errors.title}
-      />
-      <Field
         label="Anything the others should know"
         optional
         value={note}
@@ -343,7 +344,7 @@ function GameForm({ initial }: { initial?: Game }) {
         placeholder="Tell players what they need to know before joining: how you'll split the payment, when you'll book the court if it isn't booked yet, the feel of the game and where to meet."
         multiline
         maxLength={400}
-        style={{ minHeight: 88, paddingTop: 14, textAlignVertical: "top" }}
+        style={styles.note}
         error={errors.note}
       />
       <Text style={[text.small, { marginBottom: 12 }]}>
@@ -373,4 +374,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   roof: { flexDirection: "row", gap: 8, alignItems: "flex-start", marginTop: 12 },
   when: { fontSize: 17, fontWeight: "600", color: colors.courtText, marginBottom: 4 },
+  // Room for the five lines of the placeholder, with air above and below.
+  note: { minHeight: 150, paddingTop: 14, paddingBottom: 14, fontSize: 16, lineHeight: 23, textAlignVertical: "top" },
 });
