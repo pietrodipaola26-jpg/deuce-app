@@ -21,10 +21,14 @@ type ButtonProps = {
   onPress: () => void;
   pending?: boolean;
   disabled?: boolean;
-  variant?: "primary" | "quiet";
+  variant?: "primary" | "ink" | "outline" | "danger" | "quiet";
 };
 
-/** The court-green button for the one thing a screen is for; quiet for the rest. */
+/**
+ * The acid-green button for the one thing a screen is for. `ink` is the dark
+ * one, `outline` the second choice beside it, `danger` for leaving or deleting,
+ * and `quiet` a plain link-like button.
+ */
 export function Button({ label, onPress, pending, disabled, variant = "primary" }: ButtonProps) {
   const off = disabled || pending;
   return (
@@ -35,15 +39,15 @@ export function Button({ label, onPress, pending, disabled, variant = "primary" 
       disabled={off}
       style={({ pressed }) => [
         styles.button,
-        variant === "primary" ? styles.primary : styles.quiet,
+        styles[variant],
         pressed && !off && { opacity: 0.8 },
         off && { opacity: 0.5 },
       ]}
     >
       {pending ? (
-        <ActivityIndicator color={colors.ink} />
+        <ActivityIndicator color={variant === "ink" ? colors.onBand : colors.ink} />
       ) : (
-        <Text style={[styles.buttonText, variant === "quiet" && styles.quietText]}>{label}</Text>
+        <Text style={[styles.buttonText, labelTones[variant]]}>{label}</Text>
       )}
     </Pressable>
   );
@@ -105,7 +109,7 @@ export function Chip({
       onPress={onPress}
       style={[styles.chip, selected && styles.chipOn]}
     >
-      {icon?.(selected ? colors.onBand : colors.ink)}
+      {icon?.(selected ? colors.court : colors.ink)}
       <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
     </Pressable>
   );
@@ -127,58 +131,74 @@ export function Check({ checked, onPress, children }: { checked: boolean; onPres
 }
 
 export const text = StyleSheet.create({
-  body: { fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  strong: { fontWeight: "600", color: colors.ink },
-  link: { fontWeight: "600", color: colors.courtText, textDecorationLine: "underline" },
-  small: { fontSize: 13, lineHeight: 18, color: colors.inkFaint },
+  body: { fontSize: 15, lineHeight: 22, fontWeight: "500", color: colors.inkSoft },
+  strong: { fontWeight: "700", color: colors.ink },
+  link: { fontWeight: "700", color: colors.courtText, textDecorationLine: "underline" },
+  small: { fontSize: 13, lineHeight: 18, fontWeight: "500", color: colors.inkFaint },
+  /** The small capitals over a section. */
+  eyebrow: { fontSize: 11, lineHeight: 14, fontWeight: "700", letterSpacing: 1.5, textTransform: "uppercase", color: colors.inkFaint },
 });
 
 const styles = StyleSheet.create({
-  heading: { gap: 8, marginBottom: 24 },
-  title: { fontFamily: "display", fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink },
-  lead: { fontSize: 16, lineHeight: 23, color: colors.inkSoft },
-  button: { minHeight: 52, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  heading: { gap: 10, marginBottom: 24 },
+  title: { fontFamily: "display", fontSize: 32, lineHeight: 34, fontWeight: "800", letterSpacing: -1.2, color: colors.ink },
+  lead: { fontSize: 16, lineHeight: 23, fontWeight: "500", color: colors.inkSoft },
+  button: { minHeight: 56, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 22 },
   primary: { backgroundColor: colors.court },
-  quiet: { backgroundColor: "transparent" },
-  buttonText: { fontSize: 17, fontWeight: "600", color: colors.ink },
-  quietText: { color: colors.courtText, fontWeight: "500" },
-  field: { gap: 6, marginBottom: 16 },
-  label: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  optional: { fontWeight: "400", color: colors.inkFaint },
+  ink: { backgroundColor: colors.band },
+  outline: { backgroundColor: "transparent", borderWidth: 1.5, borderColor: colors.edge },
+  danger: { backgroundColor: colors.dangerWash },
+  quiet: { backgroundColor: "transparent", minHeight: 48 },
+  buttonText: { fontSize: 17, fontWeight: "700", color: colors.ink },
+  field: { gap: 8, marginBottom: 18 },
+  label: { fontSize: 13, fontWeight: "700", color: colors.ink },
+  optional: { fontWeight: "500", color: colors.inkFaint },
   input: {
-    minHeight: 50,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.edge,
+    minHeight: 56,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: colors.rule,
     backgroundColor: colors.surface,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     fontSize: 17,
+    fontWeight: "500",
     letterSpacing: 0,
     color: colors.ink,
   },
-  inputError: { borderColor: "#b42318" },
-  hint: { fontSize: 13, lineHeight: 18, color: colors.inkFaint },
-  error: { fontSize: 13, lineHeight: 18, color: "#b42318" },
-  formError: { fontSize: 15, lineHeight: 21, color: "#b42318", marginBottom: 12 },
+  inputError: { borderColor: colors.danger },
+  hint: { fontSize: 13, lineHeight: 18, fontWeight: "500", color: colors.inkFaint },
+  error: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.danger },
+  formError: {
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: "600",
+    color: colors.danger,
+    backgroundColor: colors.dangerWash,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 14,
+    overflow: "hidden",
+  },
   chip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+    minHeight: 38,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.edge,
+    borderColor: colors.rule,
     backgroundColor: colors.surface,
-    paddingVertical: 9,
-    paddingHorizontal: 14,
+    paddingHorizontal: 15,
   },
   chipOn: { backgroundColor: colors.band, borderColor: colors.band },
-  chipText: { fontSize: 15, color: colors.ink },
-  chipTextOn: { color: colors.onBand, fontWeight: "600" },
+  chipText: { fontSize: 14, fontWeight: "600", color: colors.ink },
+  chipTextOn: { color: colors.court },
   check: { flexDirection: "row", gap: 12, alignItems: "flex-start", marginBottom: 16 },
   box: {
     width: 24,
     height: 24,
-    borderRadius: 6,
+    borderRadius: 8,
     borderWidth: 1.5,
     borderColor: colors.edge,
     backgroundColor: colors.surface,
@@ -186,6 +206,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 1,
   },
-  boxOn: { backgroundColor: colors.court, borderColor: colors.courtDeep },
-  tick: { fontSize: 15, fontWeight: "800", color: colors.ink },
+  boxOn: { backgroundColor: colors.band, borderColor: colors.band },
+  tick: { fontSize: 14, fontWeight: "800", color: colors.court },
+});
+
+const labelTones = StyleSheet.create({
+  primary: {},
+  ink: { color: colors.onBand },
+  outline: {},
+  danger: { color: colors.danger },
+  quiet: { color: colors.courtText },
 });

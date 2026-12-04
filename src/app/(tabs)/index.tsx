@@ -200,9 +200,9 @@ const styles = StyleSheet.create({
   row: { marginTop: 12, marginHorizontal: -16 },
   rowContent: { paddingHorizontal: 16, gap: 12 },
   empty: { marginTop: 12 },
-  panel: { marginTop: 24, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: "#e3e9e4", padding: 16 },
+  panel: { marginTop: 24, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 16 },
   item: { paddingTop: 12, paddingBottom: 2, gap: 2 },
-  rule: { marginTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#dfe6e1" },
+  rule: { marginTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   alert: { fontSize: 15, lineHeight: 21, color: colors.inkSoft },
   unread: { color: colors.ink, fontWeight: "600" },
 });

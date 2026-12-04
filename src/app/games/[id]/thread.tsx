@@ -241,11 +241,11 @@ const styles = StyleSheet.create({
   name: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginLeft: 4 },
   bubble: { maxWidth: "82%", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
   mine: { backgroundColor: colors.court },
-  theirs: { backgroundColor: colors.surface, borderWidth: 1, borderColor: "#e3e9e4" },
+  theirs: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   body: { fontSize: 16, lineHeight: 22, color: colors.ink },
   removed: { fontStyle: "italic", color: colors.inkFaint },
   when: { fontSize: 11, color: colors.inkFaint, marginHorizontal: 4 },
-  composer: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#dfe6e1", backgroundColor: colors.paper },
+  composer: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, backgroundColor: colors.paper },
   closed: { textAlign: "center", paddingVertical: 8 },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   input: {

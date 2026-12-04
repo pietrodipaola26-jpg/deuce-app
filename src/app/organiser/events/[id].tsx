@@ -177,5 +177,5 @@ function DetailsEditor({ eventId, initial, onDone }: { eventId: string; initial:
 const styles = StyleSheet.create({
   gamesHead: { marginTop: 32, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   gameHead: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
-  player: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#dfe6e1" },
+  player: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
 });

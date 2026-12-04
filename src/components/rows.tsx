@@ -1,14 +1,19 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/text";
-import { colors } from "@/constants/theme";
+import { colors, lift } from "@/constants/theme";
 
 /** The settings list: a titled card of tappable rows, for players and organisers alike. */
 export function Group({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <View style={styles.group}>
       {title ? <Text style={styles.groupTitle}>{title}</Text> : null}
-      <View style={styles.card}>{children}</View>
+      <View style={styles.card}>
+        {/* The inner view clips the corners; the -1 hides the first row's top line. */}
+        <View style={styles.clip}>
+          <View style={{ marginTop: -1 }}>{children}</View>
+        </View>
+      </View>
     </View>
   );
 }
@@ -16,7 +21,7 @@ export function Group({ title, children }: { title?: string; children: React.Rea
 export function Row({ label, onPress, danger }: { label: string; onPress?: () => void; danger?: boolean }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-      <Text style={[styles.rowText, danger && { color: "#b42318" }]}>{label}</Text>
+      <Text style={[styles.rowText, danger && { color: colors.danger }]}>{label}</Text>
       {!danger ? <Text style={styles.chevron}>›</Text> : null}
     </Pressable>
   );
@@ -34,10 +39,11 @@ export function InfoRow({ label, value }: { label: string; value?: string }) {
 
 const styles = StyleSheet.create({
   group: { marginBottom: 24 },
-  groupTitle: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5, color: colors.inkFaint, textTransform: "uppercase", marginBottom: 8, marginLeft: 4 },
-  card: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: "#e3e9e4", overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#e3e9e4" },
-  rowText: { fontSize: 17, color: colors.ink },
-  chevron: { fontSize: 22, color: colors.inkFaint },
-  value: { fontSize: 15, color: colors.inkFaint, marginLeft: 12 },
+  groupTitle: { fontSize: 11, fontWeight: "700", letterSpacing: 1.5, color: colors.inkFaint, textTransform: "uppercase", marginBottom: 10, marginLeft: 6 },
+  card: { backgroundColor: colors.surface, borderRadius: 22, ...lift },
+  clip: { borderRadius: 22, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 56, paddingHorizontal: 18, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.line },
+  rowText: { fontSize: 16, fontWeight: "600", color: colors.ink },
+  chevron: { fontSize: 22, color: colors.edge },
+  value: { fontSize: 15, fontWeight: "500", color: colors.inkFaint, marginLeft: 12 },
 });

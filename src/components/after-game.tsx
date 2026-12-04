@@ -145,7 +145,7 @@ function RatePlayer({ gameId, player, given }: { gameId: string; player: Ratee; 
         <Text style={styles.rateName}>{playerName(player)}</Text>
         <View style={styles.given} accessible accessibilityLabel={`You gave ${given} of 5`}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <StarIcon key={n} size={18} color={n <= given ? "#d18a00" : "#d4ddd7"} />
+            <StarIcon key={n} size={18} color={n <= given ? "#d18a00" : colors.rule} />
           ))}
         </View>
       </View>
@@ -177,7 +177,7 @@ function RatePlayer({ gameId, player, given }: { gameId: string; player: Ratee; 
             onPress={() => setStars(n)}
             hitSlop={6}
           >
-            <StarIcon size={32} color={n <= stars ? "#e0a000" : "#d4ddd7"} />
+            <StarIcon size={32} color={n <= stars ? "#e0a000" : colors.rule} />
           </Pressable>
         ))}
       </View>
@@ -236,17 +236,17 @@ export function AttendanceButtons({
 }
 
 const styles = StyleSheet.create({
-  panel: { marginTop: 24, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: "#e3e9e4", padding: 16, gap: 6 },
+  panel: { marginTop: 24, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 6 },
   eyebrow: { fontSize: 12, fontWeight: "700", letterSpacing: 0.5, color: colors.courtText, textTransform: "uppercase" },
   title: { fontFamily: "display", fontSize: 20, fontWeight: "700", color: colors.ink, marginBottom: 4 },
   rateRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 10 },
-  rateBox: { marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#dfe6e1", gap: 10 },
+  rateBox: { marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, gap: 10 },
   rateName: { fontSize: 16, fontWeight: "600", color: colors.ink },
   given: { flexDirection: "row", gap: 2 },
   stars: { flexDirection: "row", gap: 10 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   attendance: { flexDirection: "row", gap: 6 },
-  mark: { borderRadius: 999, borderWidth: 1, borderColor: "#d4ddd7", paddingHorizontal: 10, paddingVertical: 5 },
+  mark: { borderRadius: 999, borderWidth: 1, borderColor: colors.rule, paddingHorizontal: 10, paddingVertical: 5 },
   markPlayed: { borderColor: colors.courtText, backgroundColor: colors.courtWash },
   markNoShow: { borderColor: "#d18a00", backgroundColor: "#fff4e0" },
   markText: { fontSize: 13, fontWeight: "600", color: colors.inkFaint },

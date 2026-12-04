@@ -8,17 +8,27 @@ name: Post a game
 - extendedWaitUntil:
     visible: "What are you playing?"
     timeout: 10000
+# The title comes first on the form.
+- tapOn: "Relaxed doubles after class"
+- inputText: "Journey singles"
+- tapOn: "What are you playing?"
 - tapOn: "Tennis"
 
 # Each club is one row, read out as "<name>, <km> · <minutes by car> · <area>".
 - scrollUntilVisible:
     element: "${VENUE_NAME},.*"
     direction: DOWN
+- waitForAnimationToEnd
 - tapOn: "${VENUE_NAME},.*"
 - runFlow:
     when:
       visible: "Which surface did you book?"
     commands:
+      # The club's card can push the surfaces below the fold.
+      - scrollUntilVisible:
+          element: "Hard"
+          direction: DOWN
+      - waitForAnimationToEnd
       - tapOn: "Hard"
 
 # The default time is tomorrow evening, the default length 90 minutes, the
@@ -26,10 +36,12 @@ name: Post a game
 - scrollUntilVisible:
     element: "Singles, 2"
     direction: DOWN
+- waitForAnimationToEnd
 - tapOn: "Singles, 2"
 - scrollUntilVisible:
     element: "What does each player pay?"
     direction: DOWN
+- waitForAnimationToEnd
 - tapOn:
     id: "price"
 - inputText: "8"
@@ -37,13 +49,9 @@ name: Post a game
 - scrollUntilVisible:
     element: "Yes, it's booked"
     direction: DOWN
+- waitForAnimationToEnd
 - tapOn: "Yes, it's booked"
-- scrollUntilVisible:
-    element: "Relaxed doubles after class"
-    direction: DOWN
-- tapOn: "Relaxed doubles after class"
-- inputText: "Journey singles"
-- tapOn: "What are you bringing?"
+- waitForAnimationToEnd
 - tapOn: "Post this game"
 
 # The new game's own page, as its host.

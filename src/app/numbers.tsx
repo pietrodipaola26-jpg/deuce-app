@@ -172,7 +172,7 @@ function List({ rows, empty }: { rows: { key: string; left: string; sub?: string
 const s = StyleSheet.create({
   row: { flexDirection: "row", gap: 8 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 },
-  tile: { width: "47%", backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: "#e3e9e4", padding: 12, gap: 2 },
+  tile: { width: "47%", backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 2 },
   value: { fontSize: 26, fontWeight: "700", color: colors.ink },
   line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 12, gap: 10 },
 });
