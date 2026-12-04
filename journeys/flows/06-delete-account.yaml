@@ -17,5 +17,5 @@ name: Delete the account
 - inputText: "DELETE"
 - tapOn: "Delete my account for good"
 - extendedWaitUntil:
-    visible: "Log in with your Bocconi email"
+    visible: "Create an account"
     timeout: 15000

@@ -22,6 +22,8 @@ type ButtonProps = {
   pending?: boolean;
   disabled?: boolean;
   variant?: "primary" | "ink" | "outline" | "danger" | "quiet";
+  /** An icon after the label, such as the arrow on "Email me a code". */
+  icon?: (props: { size: number; color: string }) => ReactNode;
 };
 
 /**
@@ -29,7 +31,7 @@ type ButtonProps = {
  * one, `outline` the second choice beside it, `danger` for leaving or deleting,
  * and `quiet` a plain link-like button.
  */
-export function Button({ label, onPress, pending, disabled, variant = "primary" }: ButtonProps) {
+export function Button({ label, onPress, pending, disabled, variant = "primary", icon: Icon }: ButtonProps) {
   const off = disabled || pending;
   return (
     <Pressable
@@ -47,7 +49,10 @@ export function Button({ label, onPress, pending, disabled, variant = "primary" 
       {pending ? (
         <ActivityIndicator color={variant === "ink" ? colors.onBand : colors.ink} />
       ) : (
-        <Text style={[styles.buttonText, labelTones[variant]]}>{label}</Text>
+        <View style={styles.buttonRow}>
+          <Text style={[styles.buttonText, labelTones[variant]]}>{label}</Text>
+          {Icon ? <Icon size={18} color={(labelTones[variant] as { color?: string }).color ?? colors.ink} /> : null}
+        </View>
       )}
     </Pressable>
   );
@@ -130,7 +135,39 @@ export function Check({ checked, onPress, children }: { checked: boolean; onPres
   );
 }
 
+/** Two or three choices in a grey track, the chosen one raised in white: Tennis | Padel. */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <View style={styles.seg} accessibilityRole="tablist">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.value)}
+            style={[styles.segItem, on && styles.segOn]}
+          >
+            <Text style={[styles.segText, on && { color: colors.ink }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export const text = StyleSheet.create({
+  /** The big question at the top of a step: "Check your inbox". */
+  h1: { fontFamily: "display", fontSize: 32, lineHeight: 34, fontWeight: "800", letterSpacing: -1.3, color: colors.ink },
   body: { fontSize: 15, lineHeight: 22, fontWeight: "500", color: colors.inkSoft },
   strong: { fontWeight: "700", color: colors.ink },
   link: { fontWeight: "700", color: colors.courtText, textDecorationLine: "underline" },
@@ -149,6 +186,7 @@ const styles = StyleSheet.create({
   outline: { backgroundColor: "transparent", borderWidth: 1.5, borderColor: colors.edge },
   danger: { backgroundColor: colors.dangerWash },
   quiet: { backgroundColor: "transparent", minHeight: 48 },
+  buttonRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   buttonText: { fontSize: 17, fontWeight: "700", color: colors.ink },
   field: { gap: 8, marginBottom: 18 },
   label: { fontSize: 13, fontWeight: "700", color: colors.ink },
@@ -208,7 +246,19 @@ const styles = StyleSheet.create({
   },
   boxOn: { backgroundColor: colors.band, borderColor: colors.band },
   tick: { fontSize: 14, fontWeight: "800", color: colors.court },
+  seg: { flexDirection: "row", backgroundColor: colors.chip, borderRadius: 999, padding: 4, gap: 4 },
+  segItem: { flex: 1, minHeight: 38, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  segOn: {
+    backgroundColor: colors.surface,
+    shadowColor: colors.band,
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  segText: { fontSize: 14, fontWeight: "700", color: colors.inkSoft },
 });
+
+
 
 const labelTones = StyleSheet.create({
   primary: {},

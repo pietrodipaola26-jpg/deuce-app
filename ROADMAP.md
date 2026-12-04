@@ -413,15 +413,18 @@ plays…" line, the numbers funnel, deltas and period switch, and the booking
 link. Others still see only a player's rating, games played and games hosted
 (00037). The walking time stays, worked out from the distance in km.
 
-### R1. Foundations — **Opus** — status: in review ([app #35](https://github.com/pietrodipaola26-jpg/deuce-app/pull/35))
+### R1. Foundations — **Opus** — status: done ([app #35](https://github.com/pietrodipaola26-jpg/deuce-app/pull/35))
 - **Do:** the colours in `src/constants/theme.ts` (same names, new values, a few
   new ones), the hardcoded greys and reds swapped for them, the shared pieces
   (`ui.tsx`, `rows.tsx`, `status-chip.tsx`), the floating tab bar
   (`src/components/dock.tsx`) for players and organisers, and the headers.
 
-### R2. Getting in — **Opus** — status: not started (`app/redesign-getting-in`)
+### R2. Getting in — **Opus** — status: in review (`app/redesign-getting-in`)
 - **Do:** the animated landing before sign-in, then sign-in, the code, onboarding,
   "no connection" and "closed".
+- **Kept from before:** the closed page has no appeal (the canvas's "Write to
+  the moderators" is left out), and "no connection" promises no automatic retry.
+  The organiser's first-run setup moves with R6.
 
 ### R3. Playing — **Opus** — status: not started (`app/redesign-playing`)
 - **Do:** Home, the games feed, a game, posting, the thread. Keeps the walking time.
