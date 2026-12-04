@@ -419,7 +419,7 @@ link. Others still see only a player's rating, games played and games hosted
   (`ui.tsx`, `rows.tsx`, `status-chip.tsx`), the floating tab bar
   (`src/components/dock.tsx`) for players and organisers, and the headers.
 
-### R2. Getting in — **Opus** — status: in review (`app/redesign-getting-in`)
+### R2. Getting in — **Opus** — status: in review ([app #36](https://github.com/pietrodipaola26-jpg/deuce-app/pull/36))
 - **Do:** the animated landing before sign-in, then sign-in, the code, onboarding,
   "no connection" and "closed".
 - **Kept from before:** the closed page has no appeal (the canvas's "Write to
