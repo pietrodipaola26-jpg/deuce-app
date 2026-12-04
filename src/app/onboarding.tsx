@@ -2,9 +2,12 @@ import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { FlowTop } from "@/components/flow";
+import { ArrowRightIcon } from "@/components/icons";
+import { LevelCards } from "@/components/level-cards";
 import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
-import { Button, Check, Chip, Field, FormError, Heading, text } from "@/components/ui";
+import { Button, Check, Chip, Field, FormError, Segmented, text } from "@/components/ui";
 import { LEVELS, SPORTS, type SportId } from "@/constants/levels";
 import { colors } from "@/constants/theme";
 import { api, ApiError } from "@/lib/api";
@@ -28,6 +31,7 @@ type Step = 1 | 2 | 3;
 export default function Onboarding() {
   const { refresh, signOut } = useSession();
   const [step, setStep] = useState<Step>(1);
+  const [sport, setSport] = useState<SportId>("tennis");
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -112,26 +116,24 @@ export default function Onboarding() {
       footer={
         <>
           {step < 3 ? (
-            <Button label="Continue" onPress={next} />
+            <Button label="Continue" onPress={next} icon={ArrowRightIcon} />
           ) : (
-            <Button label="Start playing" onPress={finish} pending={pending} />
+            <Button label="Start playing" onPress={finish} pending={pending} icon={ArrowRightIcon} />
           )}
-          <Button
-            variant="quiet"
-            label={step === 1 ? "Use a different email" : "Back"}
-            onPress={() => (step === 1 ? signOut() : setStep((s) => (s - 1) as Step))}
-          />
+          {step === 1 ? <Button variant="quiet" label="Use a different email" onPress={signOut} /> : null}
         </>
       }
     >
-      <Text style={styles.steps}>Step {step} of 3</Text>
+      <FlowTop onBack={step > 1 ? () => setStep((s) => (s - 1) as Step) : undefined} step={step} of={3} />
 
       {step === 1 ? (
         <>
-          <Heading
-            title="What should other players call you?"
-            lead="Your name is shown to other members only. Nobody outside Deuce sees it, and there are no photographs."
-          />
+          <Text style={text.h1} accessibilityRole="header">
+            What should other players call you?
+          </Text>
+          <Text style={[text.body, styles.lead]}>
+            Your name is shown to other members only. Nobody outside Deuce sees it, and there are no photographs.
+          </Text>
           <Field
             label="First name"
             value={firstName}
@@ -156,38 +158,31 @@ export default function Onboarding() {
 
       {step === 2 ? (
         <>
-          <Heading
-            title="What do you play, and how well?"
-            lead="Set a level for each sport you play. They are separate on purpose: almost nobody is the same standard at both, and this is what decides which games you can join. Be honest rather than modest. It is what stops you being matched into a game you will not enjoy."
+          <Text style={text.h1} accessibilityRole="header">
+            How well do you play?
+          </Text>
+          <Text style={[text.body, styles.lead]}>
+            Pick what sounds like you, for each sport you play: almost nobody is the same at both. It decides which games
+            you can join, so be honest rather than modest. You can change it any time.
+          </Text>
+          <Segmented
+            options={SPORTS.map((sp) => {
+              const l = LEVELS.find((x) => x.value === levels[sp.id]);
+              return { value: sp.id, label: l ? `${sp.label} · ${l.value}` : sp.label };
+            })}
+            value={sport}
+            onChange={setSport}
           />
-          {SPORTS.map((sport) => {
-            const chosen = levels[sport.id];
-            const level = LEVELS.find((l) => l.value === chosen);
-            return (
-              <View key={sport.id} style={styles.sport}>
-                <Text style={styles.sportName}>{sport.label}</Text>
-                <View style={styles.chips}>
-                  <Chip
-                    label="You do not play this"
-                    selected={chosen === null}
-                    onPress={() => setLevels((l) => ({ ...l, [sport.id]: null }))}
-                  />
-                  {LEVELS.map((l) => (
-                    <Chip
-                      key={l.value}
-                      label={`${l.value} ${l.name}`}
-                      selected={chosen === l.value}
-                      onPress={() => (setLevels((all) => ({ ...all, [sport.id]: l.value })), clear("levels", "tennisLevel", "padelLevel"))}
-                    />
-                  ))}
-                </View>
-                {level ? <Text style={text.small}>{level.tell}</Text> : null}
-              </View>
-            );
-          })}
+          <View style={styles.cards}>
+            <LevelCards
+              value={levels[sport]}
+              none={`I do not play ${sport}`}
+              onChange={(v) => (setLevels((all) => ({ ...all, [sport]: v })), clear("levels", "tennisLevel", "padelLevel"))}
+            />
+          </View>
           {errors.levels ? <FormError message={errors.levels} /> : null}
 
-          <Text style={styles.sportName}>Which languages are you happy playing in?</Text>
+          <Text style={[styles.sportName, { marginTop: 24 }]}>Which languages are you happy playing in?</Text>
           <Text style={[text.small, { marginBottom: 10 }]}>This is the first thing an exchange student looks for.</Text>
           <View style={[styles.chips, { marginBottom: 8 }]}>
             {COMMON_LANGUAGES.map((l) => (
@@ -199,7 +194,10 @@ export default function Onboarding() {
 
       {step === 3 ? (
         <>
-          <Heading title="One last thing" lead="Two optional details, and the rules everybody plays by." />
+          <Text style={text.h1} accessibilityRole="header">
+            One last thing
+          </Text>
+          <Text style={[text.body, styles.lead]}>Two optional details, and the rules everybody plays by.</Text>
           <Field
             label="Programme"
             optional
@@ -260,8 +258,8 @@ export default function Onboarding() {
 }
 
 const styles = StyleSheet.create({
-  steps: { fontSize: 13, fontWeight: "600", letterSpacing: 0.5, color: colors.courtText, marginBottom: 8 },
-  sport: { gap: 10, marginBottom: 24 },
+  lead: { marginTop: 10, marginBottom: 22 },
+  cards: { marginTop: 16 },
   sportName: { fontSize: 16, fontWeight: "700", color: colors.ink, marginBottom: 10 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });

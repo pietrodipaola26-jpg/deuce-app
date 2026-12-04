@@ -7,22 +7,26 @@ name: Sign up and onboarding
 - clearKeychain
 - stopApp
 - openLink: ${METRO}
+# The landing first, then the email screen.
 - extendedWaitUntil:
-    visible: "Log in with your Bocconi email"
+    visible: "Create an account"
     timeout: 60000
+- tapOn: "Create an account"
+- extendedWaitUntil:
+    visible: "Your Bocconi email"
+    timeout: 15000
 
 - tapOn: "name@studbocconi.it"
 - inputText: ${EMAIL}
-# Tapping the heading closes the keyboard (Maestro's hideKeyboard cannot here).
-- tapOn: "Log in with your Bocconi email"
-- tapOn: "Send me a code"
+- tapOn: "Email me a code"
 - extendedWaitUntil:
-    visible: "Check your Bocconi inbox"
+    visible: "Check your inbox"
     timeout: 15000
 
+# The code field has focus already, behind the digit boxes.
 - runScript: ../scripts/code.js
 - inputText: ${output.code}
-- tapOn: "Check your Bocconi inbox"
+- tapOn: "Check your inbox"
 - tapOn: "Continue"
 
 # Step 1: names.
@@ -36,11 +40,9 @@ name: Sign up and onboarding
 - tapOn: "Step 1 of 3"
 - tapOn: "Continue"
 
-# Step 2: a tennis level (padel stays "You do not play this") and a language.
+# Step 2: a tennis level (padel stays "I do not play padel") and a language.
 - assertVisible: "Step 2 of 3"
-- tapOn:
-    text: "3 Social"
-    index: 0
+- tapOn: "3 Social.*"
 - scrollUntilVisible:
     element: "English"
     direction: DOWN

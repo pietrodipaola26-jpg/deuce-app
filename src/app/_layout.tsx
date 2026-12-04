@@ -37,6 +37,8 @@ function Routes() {
 
   // A font that fails to load is no reason to stay on the splash screen.
   const [fontsLoaded, fontsError] = useFonts(fontFiles);
+  // A signed-out person who opens the app, or a link into it, starts on the landing.
+  const landing = stage === "signedOut" ? "/welcome" : undefined;
   const ready = stage !== "loading" && (fontsLoaded || !!fontsError);
 
   useEffect(() => {
@@ -61,6 +63,8 @@ function Routes() {
           <Stack.Screen name="unreachable" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Protected guard={stage === "signedOut"}>
+          {/* The landing first: it is where a signed-out person arrives. */}
+          <Stack.Screen name="welcome" options={{ headerShown: false }} />
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
           <Stack.Screen name="code" options={{ headerShown: false }} />
         </Stack.Protected>
@@ -70,7 +74,7 @@ function Routes() {
         <Stack.Protected guard={stage === "organiserOnboarding"}>
           <Stack.Screen name="organiser-onboarding" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={stage === "organiser"}>
+        <Stack.Protected guard={stage === "organiser"} redirectTo={landing}>
           <Stack.Screen name="organiser/(tabs)" options={{ headerShown: false, title: "Home" }} />
           <Stack.Screen name="organiser/events/new" options={{ title: "Create event", presentation: "modal" }} />
           <Stack.Screen name="organiser/events/[id]" options={{ title: "" }} />
@@ -80,7 +84,7 @@ function Routes() {
         <Stack.Protected guard={stage === "closed"}>
           <Stack.Screen name="not-here" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={stage === "member"}>
+        <Stack.Protected guard={stage === "member"} redirectTo={landing}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Home" }} />
           <Stack.Screen name="games/[id]/index" options={{ title: "" }} />
           <Stack.Screen name="games/[id]/thread" options={{ title: "Thread" }} />
