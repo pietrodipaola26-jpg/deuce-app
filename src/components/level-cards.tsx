@@ -55,17 +55,21 @@ export function LevelCards({
   );
 }
 
-/** Five rising bars, the first `level` filled. */
-export function Bars({ level, on }: { level: number; on?: boolean }) {
+/**
+ * Five rising bars: the first `level` filled, or with `range`, the levels a
+ * game takes ("2 to 4" fills the second to the fourth).
+ */
+export function Bars({ level, on, range }: { level: number; on?: boolean; range?: [number, number] }) {
+  const filled = (i: number) => (range ? i + 1 >= range[0] && i + 1 <= range[1] : i < level);
   return (
-    <View style={styles.bars}>
+    <View style={styles.bars} accessible={false} importantForAccessibility="no-hide-descendants">
       {[0, 1, 2, 3, 4].map((i) => (
         <View
           key={i}
           style={[
             styles.bar,
             { height: 8 + i * 4 },
-            i < level ? { backgroundColor: on ? colors.court : colors.ink } : on && { backgroundColor: colors.bandLine },
+            filled(i) ? { backgroundColor: on ? colors.court : colors.ink } : on && { backgroundColor: colors.bandLine },
           ]}
         />
       ))}

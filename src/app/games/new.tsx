@@ -1,7 +1,7 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Text } from "@/components/text";
@@ -12,11 +12,12 @@ import { Screen } from "@/components/screen";
 import { Chip, Field, FormError, Button, text } from "@/components/ui";
 import { LEVELS } from "@/constants/levels";
 import { colors } from "@/constants/theme";
+import { gameName } from "@/components/game-card";
 import { api, ApiError } from "@/lib/api";
-import { formatDay, formatTime, surfaceName, toMilanInput } from "@/lib/format";
+import { formatDay, formatLevels, formatPrice, formatTime, surfaceName, toMilanInput } from "@/lib/format";
 import { useGame, type Game } from "@/lib/games";
 import { useSession } from "@/lib/session";
-import { defaultRoof } from "@/lib/venue-facts";
+import { defaultRoof, formatKm, kmFromCampus } from "@/lib/venue-facts";
 import { useVenues } from "@/lib/venues";
 
 /**
@@ -30,6 +31,18 @@ import { useVenues } from "@/lib/venues";
  */
 const PROVIDES = ["Balls", "A spare racquet", "Two spare racquets", "Water", "Bibs"];
 const LENGTHS = [60, 75, 90, 120];
+/** The hours most games start at; anything else is "Other", with the full picker. */
+const HOURS = [17, 18, 19, 20];
+const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
+
+/** The next two weeks, as local midnights, for the day strip. */
+function nextDays(count: number): Date[] {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  return Array.from({ length: count }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+}
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 function nextEvening(): Date {
   const d = new Date();
@@ -49,7 +62,7 @@ export default function GameFormScreen() {
   if (edit && existing.isPending) return <ActivityIndicator style={{ marginTop: 60 }} color={colors.inkFaint} />;
   return (
     <>
-      <Stack.Screen options={{ title: edit ? "Edit the game" : "Post a game" }} />
+      <Stack.Screen options={{ title: edit ? "Edit the game" : "New game" }} />
       <GameForm initial={edit ? (existing.data ?? undefined) : undefined} />
     </>
   );
@@ -84,6 +97,10 @@ function GameForm({ initial }: { initial?: Game }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [note, setNote] = useState(initial?.note ?? "");
   const [provides, setProvides] = useState<string[]>(initial?.provides ?? ["Balls"]);
+  // The full picker, for a time that is not one of the usual hours.
+  const [otherTime, setOtherTime] = useState(
+    () => !!initial && !(HOURS.includes(new Date(initial.starts_at).getHours()) && new Date(initial.starts_at).getMinutes() === 0),
+  );
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -122,6 +139,19 @@ function GameForm({ initial }: { initial?: Game }) {
     setVenueId(id);
     setSurface(newSurface);
     setErrors((e) => ({ ...e, venueId: "", surface: "" }));
+  }
+
+  function chooseDay(day: Date) {
+    const d = new Date(startsAt);
+    d.setFullYear(day.getFullYear(), day.getMonth(), day.getDate());
+    setStartsAt(d);
+  }
+
+  function chooseHour(h: number) {
+    const d = new Date(startsAt);
+    d.setHours(h, 0, 0, 0);
+    setStartsAt(d);
+    setOtherTime(false);
   }
 
   function chooseLevel(v: number) {
@@ -194,11 +224,12 @@ function GameForm({ initial }: { initial?: Game }) {
         value={title}
         onChangeText={setTitle}
         placeholder="Relaxed doubles after class"
+        autoCorrect={false}
         maxLength={60}
         error={errors.title}
       />
 
-      <Section title="What are you playing?">
+      <Section n={1} title="What are you playing?">
         <View style={styles.chips}>
           {/* The sport cannot change once posted: update_game() keeps it. */}
           {(initial ? [sport] : playable).map((s) => (
@@ -221,12 +252,12 @@ function GameForm({ initial }: { initial?: Game }) {
         ) : null}
       </Section>
 
-      <Section title="Which club?" hint="Clubs with a court for this sport, nearest to campus first." error={errors.venueId}>
+      <Section n={2} title="Where?" hint="Clubs with a court for this sport, nearest to campus first." error={errors.venueId}>
         <ClubPicker key={sport} clubs={clubs} value={venueId} onChange={chooseClub} />
         {club ? <ClubDetails venue={club} /> : null}
         {club ? (
           <>
-            <Text style={[styles.sectionTitle, { marginTop: 16 }]}>Which surface did you book?</Text>
+            <Text style={[styles.subTitle, { marginTop: 16 }]}>Which surface did you book?</Text>
             <View style={styles.chips}>
               {surfaces.map((s) => (
                 <Chip key={s} label={surfaceName[s] ?? s} selected={surface === s} onPress={() => setSurface(s)} />
@@ -262,69 +293,130 @@ function GameForm({ initial }: { initial?: Game }) {
         {addingClub ? <AddClub sport={sport} onClose={() => setAddingClub(false)} onAdded={clubAdded} /> : null}
       </Section>
 
-      <Section title="When?" hint="Milan time." error={errors.startsAt}>
+      <Section n={3} title="When?" hint="Milan time." error={errors.startsAt}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.days}>
+          {nextDays(14).map((d, i) => {
+            const on = sameDay(d, startsAt);
+            const label = i === 0 ? "Today" : weekday.format(d);
+            return (
+              <Pressable
+                key={d.toDateString()}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${label} ${d.getDate()}`}
+                onPress={() => chooseDay(d)}
+                style={[styles.day, on && styles.dayOn]}
+              >
+                <Text style={[styles.dayName, on && { color: colors.onBandSoft }]}>{label}</Text>
+                <Text style={[styles.dayNumber, on && { color: colors.court }]}>{d.getDate()}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <View style={[styles.chips, { marginTop: 12 }]}>
+          {HOURS.map((h) => (
+            <Chip
+              key={h}
+              label={`${h}:00`}
+              selected={!otherTime && startsAt.getHours() === h && startsAt.getMinutes() === 0}
+              onPress={() => chooseHour(h)}
+            />
+          ))}
+          <Chip label="Other" selected={otherTime} onPress={() => setOtherTime(true)} />
+        </View>
+        {otherTime ? (
+          <DateTimePicker
+            value={startsAt}
+            mode="datetime"
+            display="inline"
+            minimumDate={new Date()}
+            minuteInterval={15}
+            accentColor={colors.courtText}
+            onValueChange={(_e, d) => setStartsAt(d)}
+          />
+        ) : null}
         <Text style={styles.when}>
           {formatDay(startsAt.toISOString())} at {formatTime(startsAt.toISOString())}
         </Text>
-        <DateTimePicker
-          value={startsAt}
-          mode="datetime"
-          display="inline"
-          minimumDate={new Date()}
-          minuteInterval={15}
-          accentColor={colors.courtText}
-          onValueChange={(_e, d) => setStartsAt(d)}
-        />
-        <Text style={[styles.sectionTitle, { marginTop: 16 }]}>How long?</Text>
+        <Text style={[styles.subTitle, { marginTop: 16 }]}>How long?</Text>
         <View style={styles.chips}>
           {LENGTHS.map((m) => (
-            <Chip key={m} label={`${m} min`} selected={minutes === m} onPress={() => setMinutes(m)} />
+            <Chip key={m} label={m === 120 ? "2 hours" : `${m} min`} selected={minutes === m} onPress={() => setMinutes(m)} />
           ))}
         </View>
       </Section>
 
-      <Section title="Who is this game for?" hint="Deuce will not let anybody outside this range join, so a wide range fills faster and a narrow one plays better. Tap the lowest level, then the highest.">
-        <View style={styles.chips}>
-          {LEVELS.map((l) => (
-            <Chip
-              key={l.value}
-              label={`${l.value} ${l.name}`}
-              selected={l.value >= levelMin && l.value <= levelMax}
-              onPress={() => chooseLevel(l.value)}
-            />
-          ))}
-        </View>
-      </Section>
-
-      {sport === "tennis" ? (
-        <Section title="How many players in total?" hint="Two for singles, four for doubles. Including you.">
-          <View style={styles.chips}>
-            <Chip label="Singles, 2" selected={spots === 2} onPress={() => setSpots(2)} />
-            <Chip label="Doubles, 4" selected={spots === 4} onPress={() => setSpots(4)} />
+      <Section n={4} title="Who's it for?">
+        {sport === "tennis" ? (
+          <>
+            <Text style={styles.subTitle}>How many players in total?</Text>
+            <Text style={[text.small, { marginBottom: 10 }]}>Two for singles, four for doubles. Including you.</Text>
+            <View style={[styles.chips, { marginBottom: 18 }]}>
+              <Chip label="Singles, 2" selected={spots === 2} onPress={() => setSpots(2)} />
+              <Chip label="Doubles, 4" selected={spots === 4} onPress={() => setSpots(4)} />
+            </View>
+          </>
+        ) : null}
+        <Text style={styles.subTitle}>Which levels?</Text>
+        <Text style={[text.small, { marginBottom: 10 }]}>
+          Deuce will not let anybody outside this range join, so a wide range fills faster and a narrow one plays better.
+          Tap the lowest level, then the highest.
+        </Text>
+        <View style={styles.levelCard}>
+          <View style={styles.levelBars}>
+            {LEVELS.map((l) => {
+              const on = l.value >= levelMin && l.value <= levelMax;
+              return (
+                <Pressable
+                  key={l.value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${l.value} ${l.name}`}
+                  onPress={() => chooseLevel(l.value)}
+                  style={[styles.levelBar, { height: `${36 + l.value * 12.8}%` }, on && styles.levelBarOn]}
+                >
+                  <Text style={[styles.levelNumber, on && { color: colors.court }]}>{l.value}</Text>
+                </Pressable>
+              );
+            })}
           </View>
-        </Section>
-      ) : null}
+          <View style={styles.levelSummary}>
+            <Text style={styles.levelRange}>
+              Level {levelMin}
+              {levelMax !== levelMin ? ` to ${levelMax}` : ""}
+            </Text>
+            {myLevel >= levelMin && myLevel <= levelMax ? (
+              <View style={styles.includes}>
+                <Text style={styles.includesText}>Includes you</Text>
+              </View>
+            ) : null}
+          </View>
+          <Text style={text.small}>{formatLevels(levelMin, levelMax)} players can join.</Text>
+        </View>
+      </Section>
 
-      <Field
-        label="What does each player pay?"
-        hint="In euros, paid at the club. Nothing is paid through Deuce and Deuce takes no cut."
-        value={price}
-        onChangeText={(v) => (setPrice(v), setErrors((e) => ({ ...e, priceEuros: "" })))}
-        placeholder="10"
-        keyboardType="decimal-pad"
-        error={errors.priceEuros}
-        testID="price"
-      />
+      <Section n={5} title="The details">
+        <Field
+          label="What does each player pay?"
+          hint="In euros, paid at the club. Nothing is paid through Deuce and Deuce takes no cut."
+          value={price}
+          onChangeText={(v) => (setPrice(v), setErrors((e) => ({ ...e, priceEuros: "" })))}
+          placeholder="10"
+          keyboardType="decimal-pad"
+          error={errors.priceEuros}
+          testID="price"
+        />
 
-      <Section title="Is the court booked?" error={errors.courtBooked} hint="Players may be less likely to join if the court is not booked yet.">
+        <Text style={styles.subTitle}>Is the court booked?</Text>
+        <Text style={[text.small, { marginBottom: 10 }]}>Players may be less likely to join if the court is not booked yet.</Text>
         <View style={styles.chips}>
           <Chip label="Yes, it's booked" selected={booked === true} onPress={() => (setBooked(true), setErrors((e) => ({ ...e, courtBooked: "" })))} />
           <Chip label="Not yet" selected={booked === false} onPress={() => (setBooked(false), setErrors((e) => ({ ...e, courtBooked: "" })))} />
         </View>
-      </Section>
+        {errors.courtBooked ? <FormError message={errors.courtBooked} /> : null}
 
-      <Section title="What are you bringing?">
-        <View style={styles.chips}>
+        <Text style={[styles.subTitle, { marginTop: 20 }]}>What are you bringing?</Text>
+        <View style={[styles.chips, { marginBottom: 20 }]}>
           {PROVIDES.map((p) => (
             <Chip
               key={p}
@@ -334,8 +426,6 @@ function GameForm({ initial }: { initial?: Game }) {
             />
           ))}
         </View>
-      </Section>
-
       <Field
         label="Anything the others should know"
         optional
@@ -347,6 +437,37 @@ function GameForm({ initial }: { initial?: Game }) {
         style={styles.note}
         error={errors.note}
       />
+      </Section>
+
+      <Text style={styles.previewLabel}>How others will see it</Text>
+      <View style={styles.preview} accessible accessibilityLabel="Preview of the game card">
+        <View style={styles.previewTime}>
+          <Text style={styles.previewClock}>{formatTime(startsAt.toISOString())}</Text>
+          <Text style={styles.previewSmall}>{minutes} min</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.previewTitle} numberOfLines={2}>
+            {gameName({ sport, spots, title: title.trim() || null })}
+          </Text>
+          <Text style={styles.previewSmall} numberOfLines={1}>
+            {club
+              ? [club.name, surface ? `${(surfaceName[surface] ?? surface).toLowerCase()}, ${indoor ? "indoor" : "outdoor"}` : null, formatKm(kmFromCampus(club))]
+                  .filter(Boolean)
+                  .join(" · ")
+              : "Choose a club"}
+          </Text>
+          <View style={styles.previewRow}>
+            {booked !== null ? (
+              <Text style={[styles.previewTag, booked && { backgroundColor: colors.court, color: colors.ink }]}>
+                {booked ? "Court booked" : "Court not booked"}
+              </Text>
+            ) : null}
+            <Text style={styles.previewPrice}>
+              {/^\d{1,3}([.,]\d{1,2})?$/.test(price.trim()) ? formatPrice(Math.round(Number(price.trim().replace(",", ".")) * 100)) : "€ each"}
+            </Text>
+          </View>
+        </View>
+      </View>
       <Text style={[text.small, { marginBottom: 12 }]}>
         {initial
           ? "Everybody in the game and on its waiting list is told what changed. Change things as early as you can: anybody who leaves less than three hours before the start has it on their record."
@@ -357,10 +478,29 @@ function GameForm({ initial }: { initial?: Game }) {
   );
 }
 
-function Section({ title, hint, error, children }: { title: string; hint?: string; error?: string; children: React.ReactNode }) {
+function Section({
+  n,
+  title,
+  hint,
+  error,
+  children,
+}: {
+  n: number;
+  title: string;
+  hint?: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      {/* Tapping a title puts the keyboard away, so a club or chip it was
+          covering can be tapped next (the journeys rely on it). */}
+      <Pressable accessible={false} onPress={Keyboard.dismiss} style={styles.sectionHead}>
+        <View style={styles.number} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <Text style={styles.numberText}>{n}</Text>
+        </View>
+        <Text style={styles.sectionTitle}>{title}</Text>
+      </Pressable>
       {hint ? <Text style={[text.small, { marginBottom: 10 }]}>{hint}</Text> : null}
       {children}
       {error ? <FormError message={error} /> : null}
@@ -369,11 +509,57 @@ function Section({ title, hint, error, children }: { title: string; hint?: strin
 }
 
 const styles = StyleSheet.create({
-  section: { marginBottom: 24 },
-  sectionTitle: { fontSize: 16, fontWeight: "700", color: colors.ink, marginBottom: 10 },
+  section: { marginBottom: 28 },
+  sectionHead: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
+  number: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.band, alignItems: "center", justifyContent: "center" },
+  numberText: { fontFamily: "display", fontSize: 13, fontWeight: "800", color: colors.court },
+  sectionTitle: { fontFamily: "display", fontSize: 20, fontWeight: "800", letterSpacing: -0.6, color: colors.ink },
+  subTitle: { fontSize: 15, fontWeight: "700", color: colors.ink, marginBottom: 8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   roof: { flexDirection: "row", gap: 8, alignItems: "flex-start", marginTop: 12 },
-  when: { fontSize: 17, fontWeight: "600", color: colors.courtText, marginBottom: 4 },
+  when: { fontSize: 15, fontWeight: "700", color: colors.courtText, marginTop: 12 },
+  bleed: { marginHorizontal: -24 },
+  days: { paddingHorizontal: 24, gap: 8 },
+  day: {
+    width: 52,
+    height: 64,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.rule,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dayOn: { backgroundColor: colors.band, borderColor: colors.band },
+  dayName: { fontSize: 11, fontWeight: "600", color: colors.inkFaint },
+  dayNumber: { fontFamily: "display", fontSize: 20, fontWeight: "800", letterSpacing: -0.8, color: colors.ink },
+  levelCard: { backgroundColor: colors.surface, borderRadius: 24, padding: 16, gap: 8 },
+  levelBars: { flexDirection: "row", gap: 6, height: 96, alignItems: "flex-end" },
+  levelBar: { flex: 1, borderRadius: 10, backgroundColor: colors.chip, alignItems: "center", justifyContent: "flex-end", paddingBottom: 8 },
+  levelBarOn: { backgroundColor: colors.band },
+  levelNumber: { fontFamily: "display", fontSize: 15, fontWeight: "800", color: colors.muted },
+  levelSummary: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 },
+  levelRange: { fontFamily: "display", fontSize: 18, fontWeight: "800", letterSpacing: -0.4, color: colors.ink },
+  includes: { backgroundColor: colors.courtWash, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  includesText: { fontSize: 12, fontWeight: "700", color: colors.courtText },
+  previewLabel: { fontSize: 12, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", color: colors.inkFaint, marginBottom: 10 },
+  preview: { flexDirection: "row", gap: 14, backgroundColor: colors.band, borderRadius: 24, padding: 16, marginBottom: 18 },
+  previewTime: { width: 70, paddingRight: 10, borderRightWidth: 1, borderRightColor: colors.bandLine },
+  previewClock: { fontFamily: "display", fontSize: 26, fontWeight: "800", letterSpacing: -1.2, color: colors.court },
+  previewSmall: { fontSize: 13, fontWeight: "500", color: colors.onBandSoft, marginTop: 3 },
+  previewTitle: { fontFamily: "display", fontSize: 17, fontWeight: "800", letterSpacing: -0.3, color: colors.onBand },
+  previewRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12, gap: 8 },
+  previewTag: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.onBandSoft,
+    backgroundColor: colors.bandRaised,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    overflow: "hidden",
+  },
+  previewPrice: { fontFamily: "display", fontSize: 16, fontWeight: "800", color: colors.onBand, marginLeft: "auto" },
   // Room for the five lines of the placeholder, with air above and below.
   note: { minHeight: 150, paddingTop: 14, paddingBottom: 14, fontSize: 16, lineHeight: 23, textAlignVertical: "top" },
 });

@@ -49,3 +49,29 @@ export function roofSummary(venue: VenueRoof): string {
   if (venue.has_indoor) return "indoor courts";
   return venue.covered_in_winter ? "outdoor courts, domed from October to April" : "outdoor courts";
 }
+
+/**
+ * ABOUT HOW LONG THE WALK IS, from the distance as the crow flies: streets add
+ * about a third, and people walk about 5 km an hour. An estimate, said as one
+ * ("about 17 min"), and only for clubs within walking range; beyond it the
+ * distance is the honest answer.
+ */
+export function walkMinutes(km: number | null): number | null {
+  if (km === null || km > NEAR_KM) return null;
+  return Math.max(1, Math.round(((km * 1.3) / 5) * 60));
+}
+
+/** "about 17 min on foot", or "4.2 km" beyond a walk, or null without coordinates. */
+export function howFar(venue: { lat: number | null; lon: number | null }): string | null {
+  const km = kmFromCampus(venue);
+  const walk = walkMinutes(km);
+  return walk !== null ? `about ${walk} min on foot` : formatKm(km);
+}
+
+/** When to leave campus to walk there with a few minutes to spare: "17:40". */
+export function leaveBy(startsAt: string, walk: number): string {
+  const spare = Math.ceil((walk + 3) / 5) * 5;
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hour12: false }).format(
+    new Date(new Date(startsAt).getTime() - spare * 60_000),
+  );
+}

@@ -2,40 +2,43 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path, Rect } from "react-native-svg";
+import { SymbolView } from "expo-symbols";
 
 import { Avatar } from "@/components/avatar";
-import { CalendarIcon, ClockIcon, EuroIcon, GlobeIcon, PhoneIcon, ShieldIcon, SportIcon, UsersIcon } from "@/components/icons";
-import { LevelMeter } from "@/components/level-meter";
+import { GlobeIcon, PhoneIcon, ShieldIcon } from "@/components/icons";
+import { RoundButton } from "@/components/flow";
+import { Bars } from "@/components/level-cards";
 import { surfaceLabel } from "@/components/surface-mark";
 import { Text } from "@/components/text";
 import { AfterGame, AttendanceButtons } from "@/components/after-game";
-import { statusOf } from "@/components/game-card";
+import { fitsLevel, gameName, levelSpan, shortPrice, statusOf } from "@/components/game-card";
 import { StatusChip } from "@/components/status-chip";
 import { Button, FormError, text } from "@/components/ui";
-import { colors } from "@/constants/theme";
+import { colors, lift } from "@/constants/theme";
 import { api, ApiError } from "@/lib/api";
-import {
-  formatDay,
-  formatFullDate,
-  formatPrice,
-  formatTime,
-  playerName,
-  startsWithin,
-} from "@/lib/format";
-import { useGame, useMyAttendanceMarks, useSeatAction, useWaitlistPosition } from "@/lib/games";
+import { formatDay, formatFullDate, formatPrice, formatTime, playerName, startsWithin } from "@/lib/format";
+import { useGame, useMyAttendanceMarks, useSeatAction, useWaitlistPosition, type Game } from "@/lib/games";
 import { canMarkAttendance, gameState } from "@/lib/lifecycle";
 import { TakeDownControl } from "@/components/moderator-controls";
 import { useSession } from "@/lib/session";
+import { howFar, kmFromCampus, walkMinutes } from "@/lib/venue-facts";
+
+/** The clay of the court drawing: darker than the clay accent, so white lines read on it. */
+const CLAY_COURT = "#b4532a";
 
 /**
- * ONE GAME: everything the feed card had, the players, and the one action
- * that fits the member's place in it (join, leave, the waiting list, or for
- * the host, cancel). Every rule lives in the database; this screen asks and
- * shows the sentence it answers with.
+ * ONE GAME: a night hero with the time large and the court drawn with who
+ * sits where, then the facts, the host's note, the club and how far it is,
+ * the players, and the one action that fits the member's place in it (join,
+ * leave, the waiting list, or for the host, cancel) on a sheet at the bottom.
+ * Every rule lives in the database; this screen asks and shows the sentence
+ * it answers with.
  */
 export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
   const { profile } = useSession();
   const game = useGame(id);
   const g = game.data;
@@ -49,230 +52,261 @@ export default function GameScreen() {
   const marking = !!g && seated && canMarkAttendance(g);
   const marks = useMyAttendanceMarks(id, marking);
 
+  const back = () => (router.canGoBack() ? router.back() : router.navigate("/games"));
+
   if (game.isPending) {
-    return <ActivityIndicator style={{ marginTop: 60 }} color={colors.inkFaint} />;
+    return (
+      <View style={styles.page}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={[styles.hero, { paddingTop: insets.top + 8, paddingBottom: 40 }]}>
+          <RoundButton icon="chevron.left" label="Back" dark onPress={back} />
+        </View>
+        <ActivityIndicator style={{ marginTop: 40 }} color={colors.inkFaint} />
+      </View>
+    );
   }
   if (!g) {
     return (
-      <View style={styles.center}>
-        <Text style={text.body}>{game.error?.message ?? "This game is not here any more."}</Text>
+      <View style={styles.page}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={[styles.hero, { paddingTop: insets.top + 8, paddingBottom: 40 }]}>
+          <RoundButton icon="chevron.left" label="Back" dark onPress={back} />
+        </View>
+        <Text style={[text.body, { padding: 24 }]}>{game.error?.message ?? "This game is not here any more."}</Text>
       </View>
     );
   }
 
   const cancelled = g.status === "cancelled";
-  const left = g.spots - g.taken;
+  const open = state === "open" || state === "full";
   // An event's game is hosted by its organiser, who has no seat (00046).
   const organiser = g.organiser;
   const by = organiser ? "organiser" : "host";
   const status = statusOf(g, seated);
+  const seatedHost = g.players.find((p) => p.is_host);
+  const ends = new Date(new Date(g.starts_at).getTime() + g.minutes * 60_000).toISOString();
+  const fits = open && !seated && !host && fitsLevel(g, profile);
 
   return (
-    <SafeAreaView style={styles.page} edges={["bottom"]}>
-      <Stack.Screen options={{ title: g.sport === "padel" ? "Padel" : "Tennis" }} />
+    <View style={styles.page}>
+      <Stack.Screen options={{ headerShown: false }} />
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={
           <RefreshControl
             refreshing={game.isRefetching}
             onRefresh={() => void Promise.all([game.refetch(), position.refetch()])}
-            tintColor={colors.inkFaint}
+            tintColor={colors.onBandSoft}
           />
         }
       >
-        {/* Said first, when it changes everything below it. */}
-        {cancelled ? (
-          <View style={styles.cancelledBox}>
-            <Text style={styles.cancelled}>
-              This game was cancelled by{" "}
-              {g.cancelled_by_moderator ? "a moderator" : organiser ? organiser.name : "the host"}.
-              {g.cancelled_reason ? ` “${g.cancelled_reason}”` : ""} A cancelled game cannot be reopened.{" "}
-              <Text style={[styles.cancelled, styles.underline]} onPress={() => router.push("/games/new")}>
-                Post a new one
+        <Hero
+          game={g}
+          top={insets.top}
+          status={status}
+          ends={ends}
+          seatedMe={seated}
+          joinable={open && !seated && !host && !full}
+          onBack={back}
+        />
+
+        <View style={styles.body}>
+          {/* Said first, when it changes everything below it. */}
+          {cancelled ? (
+            <View style={styles.cancelledBox}>
+              <Text style={styles.cancelled}>
+                This game was cancelled by{" "}
+                {g.cancelled_by_moderator ? "a moderator" : organiser ? organiser.name : "the host"}.
+                {g.cancelled_reason ? ` “${g.cancelled_reason}”` : ""} A cancelled game cannot be reopened.{" "}
+                <Text style={[styles.cancelled, styles.underline]} onPress={() => router.push("/games/new")}>
+                  Post a new one
+                </Text>
+                .
               </Text>
-              .
+            </View>
+          ) : null}
+
+          {fits ? (
+            <View style={styles.fits}>
+              <SymbolView name="checkmark.circle.fill" size={20} tintColor={colors.courtText} />
+              <Text style={styles.fitsText}>Fits your level.</Text>
+            </View>
+          ) : null}
+
+          {g.event && organiser ? (
+            <Text style={[text.body, { marginBottom: 12 }]}>
+              Part of{" "}
+              <Text style={text.link} onPress={() => router.push({ pathname: "/events/[id]", params: { id: g.event!.id } })}>
+                {g.event.title ?? "the event"}
+              </Text>
+              {g.event.visibility === "members" ? <Text style={{ color: colors.inkFaint }}>, for members only</Text> : null}
             </Text>
+          ) : null}
+
+          <View style={styles.grid}>
+            <Tile label="Level" value={levelSpan(g.level_min, g.level_max).replace("–", " to ")}>
+              <View style={{ marginTop: 8 }}>
+                <Bars level={0} range={[g.level_min, g.level_max]} />
+              </View>
+            </Tile>
+            <Tile label="Price each" value={shortPrice(g.price_cents)} note="Paid at the club" />
+            <Tile label="Surface" value={surfaceLabel(g.surface)} note={g.indoor ? "Indoor court" : "Outdoor court"} />
+            <Tile label="Court" value={g.court_booked ? "Booked" : "Not yet"} note={`${g.minutes} min`} />
           </View>
-        ) : null}
-        <View style={styles.chips}>
-          <StatusChip label={status.label} tone={status.tone} />
-        </View>
-        <Text style={styles.when}>
-          {formatDay(g.starts_at)} · {formatTime(g.starts_at)}
-        </Text>
-        <Text style={styles.title}>{g.title || g.venue.name}</Text>
-        {organiser ? (
-          <Link href={{ pathname: "/organisations/[id]", params: { id: organiser.id } }} asChild>
-            <Pressable accessibilityRole="link" style={styles.byline}>
-              <Avatar
-                person={{ first_name: organiser.name, last_name: null, tint: organiser.tint ?? 0, label: organiser.acronym }}
-                size={30}
-              />
-              <Text style={text.body}>
-                Organised by <Text style={text.link}>{organiser.name}</Text>
-              </Text>
-            </Pressable>
-          </Link>
-        ) : g.event_id ? (
-          // The organiser deleted its account (00049); the played game stays.
-          <Text style={[text.small, { marginTop: 8 }]}>Organiser deleted</Text>
-        ) : null}
-        {g.event && organiser ? (
-          <Text style={[text.body, { marginTop: 6 }]}>
-            Part of{" "}
-            <Text style={text.link} onPress={() => router.push({ pathname: "/events/[id]", params: { id: g.event!.id } })}>
-              {g.event.title ?? "the event"}
-            </Text>
-            {g.event.visibility === "members" ? <Text style={{ color: colors.inkFaint }}>, for members only</Text> : null}
+          <Text style={[text.small, { marginTop: 10 }]}>
+            Paid at the club, as the {by} set it. Nothing is paid through Deuce and Deuce takes no cut.
           </Text>
-        ) : null}
 
-        <View style={styles.facts}>
-          <View style={styles.levelFact}>
-            <UsersIcon size={18} color={colors.inkFaint} />
-            <LevelMeter min={g.level_min} max={g.level_max} />
+          {organiser ? (
+            <Link href={{ pathname: "/organisations/[id]", params: { id: organiser.id } }} asChild>
+              <Pressable accessibilityRole="link">
+                <View style={[styles.card, styles.hostRow]}>
+                  <Avatar
+                    person={{ first_name: organiser.name, last_name: null, tint: organiser.tint ?? 0, label: organiser.acronym }}
+                    size={44}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.cardTitle}>{organiser.name}</Text>
+                    <Text style={text.small}>Organiser</Text>
+                  </View>
+                  <SymbolView name="chevron.right" size={14} tintColor={colors.inkFaint} />
+                </View>
+              </Pressable>
+            </Link>
+          ) : g.event_id ? (
+            // The organiser deleted its account (00049); the played game stays.
+            <Text style={[text.small, { marginTop: 14 }]}>Organiser deleted</Text>
+          ) : null}
+
+          {g.note ? (
+            <View style={styles.card}>
+              <Text style={styles.eyebrow}>{organiser ? "From the organiser" : "From the host"}</Text>
+              {!organiser && seatedHost ? (
+                <View style={[styles.hostRow, { marginBottom: 10 }]}>
+                  <Avatar person={seatedHost.profile} size={36} />
+                  <Text style={styles.cardTitle}>{playerName(seatedHost.profile)}</Text>
+                </View>
+              ) : null}
+              <Text style={styles.note}>“{g.note}”</Text>
+            </View>
+          ) : null}
+
+          <Venue game={g} />
+
+          {g.provides.length > 0 ? (
+            <View style={{ marginTop: 18 }}>
+              <Text style={styles.eyebrow}>{organiser ? "Organiser brings" : "Host brings"}</Text>
+              <View style={styles.bringing}>
+                {g.provides.map((thing) => (
+                  <View key={thing} style={styles.bring}>
+                    <Text style={styles.bringText}>{thing}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
+          {seated && !cancelled ? (
+            <Link href={{ pathname: "/games/[id]/thread", params: { id: g.id } }} asChild>
+              <Pressable accessibilityRole="button" style={styles.threadLink}>
+                <Text style={styles.threadTitle}>The game thread</Text>
+                <Text style={[text.small, { color: colors.onBandSoft }]}>
+                  {/* The privacy page promises this notice, word for word (00047). */}
+                  {organiser
+                    ? "The organiser of this event can read this chat. Otherwise only the players in this game can."
+                    : "Only the players in this game can read this."}{" "}
+                  It closes a day after you play, and Deuce has no direct messages at all. Nobody here gets your number.
+                </Text>
+              </Pressable>
+            </Link>
+          ) : null}
+          {/* A moderator reads the thread of a reported game (00038), and can remove a message from it. */}
+          {!seated && profile?.is_moderator ? (
+            <Link href={{ pathname: "/games/[id]/thread", params: { id: g.id } }} asChild>
+              <Pressable accessibilityRole="button" style={styles.threadLink}>
+                <Text style={styles.threadTitle}>The game thread, as a moderator</Text>
+                <Text style={[text.small, { color: colors.onBandSoft }]}>
+                  Readable only if somebody reported this game. Hold a message to remove it.
+                </Text>
+              </Pressable>
+            </Link>
+          ) : null}
+
+          <View style={styles.card}>
+            <Text style={styles.eyebrow}>
+              Who is playing · {g.taken} of {g.spots}
+              {g.waiting > 0 ? ` · ${g.waiting} waiting` : ""}
+            </Text>
+            {[...g.players]
+              .sort((a, b) => Number(b.is_host) - Number(a.is_host))
+              .map((p) => (
+                <View key={p.player_id}>
+                  <Link href={{ pathname: "/players/[id]", params: { id: p.player_id, gameId: g.id } }} asChild>
+                    <Pressable accessibilityRole="button" style={styles.player}>
+                      <Avatar person={p.profile} />
+                      <Text style={styles.playerName}>
+                        {playerName(p.profile)}
+                        {p.player_id === profile?.id ? " (you)" : ""}
+                      </Text>
+                      {marking && p.player_id !== profile?.id ? (
+                        <AttendanceButtons gameId={g.id} playerId={p.player_id} mine={marks.data?.get(p.player_id) ?? null} />
+                      ) : p.is_host ? (
+                        <StatusChip label="Host" tone="ink" />
+                      ) : null}
+                    </Pressable>
+                  </Link>
+                  {host && !p.is_host && p.player_id !== profile?.id && open ? (
+                    <RemovePlayer gameId={g.id} playerId={p.player_id} name={playerName(p.profile)} />
+                  ) : null}
+                </View>
+              ))}
+            {marking ? (
+              <Text style={[text.small, { marginTop: 8 }]}>
+                Say who turned up, too. Anybody who played can answer, a no-show only counts when two of you agree, and
+                reliability on Deuce depends on it. You have a week.
+              </Text>
+            ) : null}
           </View>
-          <Fact icon={<EuroIcon size={18} color={colors.inkFaint} />} label="Cost" value={formatPrice(g.price_cents)} />
-          <Fact icon={<ClockIcon size={18} color={colors.inkFaint} />} label="Length" value={`${g.minutes} min`} />
-          <Fact icon={<SportIcon sport={g.sport} size={18} color={colors.inkFaint} />} label="Surface" value={`${surfaceLabel(g.surface)}, ${g.indoor ? "indoor" : "outdoor"}`} />
-          <Fact icon={<CalendarIcon size={18} color={colors.inkFaint} />} label="Court booked" value={g.court_booked ? "Yes" : "Not yet"} />
-        </View>
 
-        <Text style={[text.small, { marginTop: 8 }]}>
-          Paid at the club, as the {by} set it. Nothing is paid through Deuce and Deuce takes no cut.
-        </Text>
+          {seated && state && !["open", "full", "playing", "cancelled"].includes(state) ? (
+            <AfterGame game={g} state={state} userId={profile!.id} />
+          ) : null}
+          {!seated && !host && open ? (
+            <View style={styles.card}>
+              <View style={styles.meetingHead}>
+                <ShieldIcon size={16} color={colors.courtText} />
+                <Text style={styles.cardTitle}>Meeting somebody new</Text>
+              </View>
+              <Text style={text.body}>Everybody here has a verified Bocconi mailbox, and a record you can read above.</Text>
+              <Text style={text.body}>Arrange everything in the game thread. Nobody needs your phone number.</Text>
+              <Text style={text.body}>Meet at the court. Deuce games happen at booked venues, never anywhere private.</Text>
+            </View>
+          ) : null}
+          {state && !open ? <GameOver state={state} /> : null}
 
-        <View style={{ marginTop: 16 }}>
-          <Button variant="quiet" label="Share this game" onPress={() => shareGame(g)} />
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Where</Text>
-          <Text style={styles.strong}>{g.venue.name}</Text>
-          {g.venue.address ? (
+          {/* Reporting goes through the host's record, as on the website. */}
+          {!seated && !host && seatedHost && seatedHost.player_id !== profile?.id ? (
             <Pressable
               accessibilityRole="link"
-              onPress={() => Linking.openURL(`https://maps.apple.com/?q=${encodeURIComponent(`${g.venue.name}, ${g.venue.address}`)}`)}
+              hitSlop={8}
+              onPress={() =>
+                router.push({
+                  pathname: "/report",
+                  params: { subjectId: seatedHost.player_id, gameId: g.id, name: playerName(seatedHost.profile) },
+                })
+              }
             >
-              <Text style={text.link}>{g.venue.address}</Text>
+              <Text style={styles.report}>Something doesn&apos;t feel right? Report the host</Text>
             </Pressable>
-          ) : (
-            <Text style={text.body}>{g.venue.area}</Text>
-          )}
-          {g.venue.travel ? <Text style={text.small}>{g.venue.travel}</Text> : null}
-          {!g.venue.is_active ? (
-            <Text style={styles.venueWarning}>
-              This court has been withdrawn from Deuce because we could not confirm it exists. Do not set off without
-              checking with the host first.
-            </Text>
-          ) : !g.venue.is_verified ? (
-            <Text style={styles.venueWarning}>
-              This court was added by a player and has not been confirmed by a moderator. Check it exists before you set
-              off.
-            </Text>
           ) : null}
-          <ClubContact venue={g.venue} />
+
+          {/* Only a moderator, and only while the game can still be taken down (00027). */}
+          {profile?.is_moderator && !cancelled && state !== "played" ? <TakeDownControl gameId={g.id} /> : null}
         </View>
-
-        {g.note ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{organiser ? "From the organiser" : "From the host"}</Text>
-            <Text style={text.body}>{g.note}</Text>
-          </View>
-        ) : null}
-        {g.provides.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{organiser ? "Organiser brings" : "Host brings"}</Text>
-            <Text style={text.body}>{g.provides.join(", ")}</Text>
-          </View>
-        ) : null}
-
-        {seated && !cancelled ? (
-          <Link href={{ pathname: "/games/[id]/thread", params: { id: g.id } }} asChild>
-            <Pressable accessibilityRole="button" style={styles.threadLink}>
-              <Text style={styles.threadTitle}>The game thread</Text>
-              <Text style={text.small}>
-                {/* The privacy page promises this notice, word for word (00047). */}
-                {organiser
-                  ? "The organiser of this event can read this chat. Otherwise only the players in this game can."
-                  : "Only the players in this game can read this."}{" "}
-                It closes a day after you play, and Deuce has no direct messages at all. Nobody here gets your number.
-              </Text>
-            </Pressable>
-          </Link>
-        ) : null}
-        {/* A moderator reads the thread of a reported game (00038), and can remove a message from it. */}
-        {!seated && profile?.is_moderator ? (
-          <Link href={{ pathname: "/games/[id]/thread", params: { id: g.id } }} asChild>
-            <Pressable accessibilityRole="button" style={styles.threadLink}>
-              <Text style={styles.threadTitle}>The game thread, as a moderator</Text>
-              <Text style={text.small}>Readable only if somebody reported this game. Hold a message to remove it.</Text>
-            </Pressable>
-          </Link>
-        ) : null}
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            Who is playing · {g.taken} of {g.spots}
-            {g.waiting > 0 ? ` · ${g.waiting} waiting` : ""}
-          </Text>
-          {[...g.players].sort((a, b) => Number(b.is_host) - Number(a.is_host)).map((p) => (
-            <View key={p.player_id}>
-            <Link href={{ pathname: "/players/[id]", params: { id: p.player_id, gameId: g.id } }} asChild>
-            <Pressable accessibilityRole="button" style={styles.player}>
-              <Avatar person={p.profile} />
-              <Text style={styles.playerName}>
-                {playerName(p.profile)}
-                {p.player_id === profile?.id ? " (you)" : ""}
-              </Text>
-              {marking && p.player_id !== profile?.id ? (
-                <AttendanceButtons gameId={g.id} playerId={p.player_id} mine={marks.data?.get(p.player_id) ?? null} />
-              ) : p.is_host ? (
-                <Text style={styles.hostTag}>Host</Text>
-              ) : null}
-            </Pressable>
-            </Link>
-            {host && !p.is_host && p.player_id !== profile?.id && (state === "open" || state === "full") ? (
-              <RemovePlayer gameId={g.id} playerId={p.player_id} name={playerName(p.profile)} />
-            ) : null}
-            </View>
-          ))}
-          {marking ? (
-            <Text style={[text.small, { marginTop: 8 }]}>
-              Say who turned up, too. Anybody who played can answer, a no-show only counts when two of you agree, and
-              reliability on Deuce depends on it. You have a week.
-            </Text>
-          ) : null}
-          {state === "open" || state === "full" ? Array.from({ length: Math.max(0, left) }).map((_, i) => (
-            <View key={`open-${i}`} style={styles.player}>
-              <View style={styles.avatarOpen} />
-              <Text style={[styles.playerName, { color: colors.inkFaint }]}>Open place</Text>
-            </View>
-          )) : null}
-        </View>
-
-        {seated && state && !["open", "full", "playing", "cancelled"].includes(state) ? (
-          <AfterGame game={g} state={state} userId={profile!.id} />
-        ) : null}
-        {!seated && !host && (state === "open" || state === "full") ? (
-          <View style={styles.meeting}>
-            <View style={styles.meetingHead}>
-              <ShieldIcon size={16} color={colors.courtText} />
-              <Text style={styles.meetingTitle}>Meeting somebody new</Text>
-            </View>
-            <Text style={text.body}>Everybody here has a verified Bocconi mailbox, and a record you can read above.</Text>
-            <Text style={text.body}>Arrange everything in the game thread. Nobody needs your phone number.</Text>
-            <Text style={text.body}>Meet at the court. Deuce games happen at booked venues, never anywhere private.</Text>
-          </View>
-        ) : null}
-        {state && state !== "open" && state !== "full" ? <GameOver state={state} /> : null}
-
-        {/* Only a moderator, and only while the game can still be taken down (00027). */}
-        {profile?.is_moderator && !cancelled && state !== "played" ? <TakeDownControl gameId={g.id} /> : null}
       </ScrollView>
 
-      {state === "open" || state === "full" ? (
-        <View style={styles.footer}>
+      {open ? (
+        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
           <Actions
             gameId={g.id}
             seated={seated}
@@ -288,7 +322,170 @@ export default function GameScreen() {
           />
         </View>
       ) : null}
-    </SafeAreaView>
+    </View>
+  );
+}
+
+/** The night top: back and share, what and when, the time large, and the court with its seats. */
+function Hero({
+  game: g,
+  top,
+  status,
+  ends,
+  seatedMe,
+  joinable,
+  onBack,
+}: {
+  game: Game;
+  top: number;
+  status: ReturnType<typeof statusOf>;
+  ends: string;
+  seatedMe: boolean;
+  joinable: boolean;
+  onBack: () => void;
+}) {
+  const sport = g.sport === "padel" ? "Padel" : "Tennis";
+  const left = Math.max(0, g.spots - g.taken);
+  const players = [...g.players].sort((a, b) => Number(b.is_host) - Number(a.is_host));
+  // Who sits where: the host first, then the others, then the open seats.
+  const seats = Array.from({ length: g.spots }, (_, i) => players[i] ?? null);
+  const half = Math.ceil(g.spots / 2);
+  const showSeats = g.status !== "cancelled";
+
+  return (
+    <View style={[styles.hero, { paddingTop: top + 8 }]}>
+      <View style={styles.heroTop}>
+        <RoundButton icon="chevron.left" label="Back" dark onPress={onBack} />
+        <RoundButton icon="square.and.arrow.up" label="Share this game" dark onPress={() => shareGame(g)} />
+      </View>
+
+      <View style={styles.heroTags}>
+        <View style={styles.darkTag}>
+          <Text style={styles.darkTagText}>
+            {sport} · {g.spots === 2 ? "Singles" : "Doubles"}
+          </Text>
+        </View>
+        <View style={styles.darkTag}>
+          <Text style={styles.darkTagText}>{formatDay(g.starts_at)}</Text>
+        </View>
+        <StatusChip label={status.label} tone={status.tone === "ink" ? "live" : status.tone} />
+      </View>
+
+      <Text style={styles.heroTime}>{formatTime(g.starts_at)}</Text>
+      <Text style={styles.heroLength}>
+        {g.minutes} min · until {formatTime(ends)}
+      </Text>
+      <Text style={styles.heroTitle} accessibilityRole="header">
+        {gameName(g)}
+      </Text>
+
+      {showSeats ? (
+        <>
+          <View style={styles.court} accessible accessibilityLabel={`${g.taken} of ${g.spots} players, ${left} ${left === 1 ? "spot" : "spots"} open`}>
+            <Svg width="100%" height="100%" viewBox="0 0 320 150" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+              <Rect x={14} y={12} width={292} height={126} stroke="#ffffff" strokeOpacity={0.75} strokeWidth={2} fill="none" />
+              <Path d="M14 30H306M14 120H306M160 12V138" stroke="#ffffff" strokeOpacity={0.5} strokeWidth={1.5} fill="none" />
+              <Path d="M14 75H306" stroke="#ffffff" strokeWidth={3} fill="none" />
+            </Svg>
+            <View style={styles.courtHalf}>
+              {seats.slice(0, half).map((p, i) => (
+                <Seat key={`a${i}`} player={p} you={!p && joinable && i === g.taken} host={!!p?.is_host} />
+              ))}
+            </View>
+            <View style={styles.courtHalf}>
+              {seats.slice(half).map((p, i) => (
+                <Seat key={`b${i}`} player={p} you={!p && joinable && half + i === g.taken} host={!!p?.is_host} />
+              ))}
+            </View>
+          </View>
+          <Text style={styles.courtNote}>
+            {g.taken} of {g.spots} players ·{" "}
+            {left === 0 ? (seatedMe ? "you are in" : "full") : `${left} ${left === 1 ? "spot" : "spots"} open`}
+          </Text>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+function Seat({ player, you, host }: { player: Game["players"][number] | null; you: boolean; host: boolean }) {
+  return (
+    <View style={styles.seat} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      {player ? (
+        <View style={styles.seatRing}>
+          <Avatar person={player.profile} size={38} />
+        </View>
+      ) : (
+        <View style={[styles.seatOpen, you && { borderColor: colors.court }]}>
+          <Text style={[styles.seatQ, you && { color: colors.court }]}>?</Text>
+        </View>
+      )}
+      <Text style={styles.seatName} numberOfLines={1}>
+        {player ? `${player.profile.first_name ?? "Player"}${host ? " · host" : ""}` : you ? "You?" : "Open"}
+      </Text>
+    </View>
+  );
+}
+
+/** The club: its name, how far from campus, directions, and its phone and booking site. */
+function Venue({ game: g }: { game: Game }) {
+  const far = howFar(g.venue);
+  const walk = walkMinutes(kmFromCampus(g.venue));
+  const place = `${g.venue.name}, ${g.venue.address ?? g.venue.area}`;
+  return (
+    <View style={styles.card}>
+      <View style={styles.venueHead}>
+        <View style={styles.venueIcon}>
+          <SymbolView name={walk !== null ? "figure.walk" : "mappin.and.ellipse"} size={20} tintColor={colors.court} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.cardTitle}>{g.venue.name}</Text>
+          <Text style={text.small}>
+            {g.venue.area}
+            {far ? ` · ${far}${walk === null ? " from campus" : ""}` : ""}
+          </Text>
+        </View>
+      </View>
+      {g.venue.address ? (
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`https://maps.apple.com/?q=${encodeURIComponent(place)}`)}>
+          <Text style={[text.link, { marginTop: 10 }]}>{g.venue.address}</Text>
+        </Pressable>
+      ) : null}
+      {g.venue.travel ? <Text style={[text.small, { marginTop: 4 }]}>{g.venue.travel}</Text> : null}
+      {!g.venue.is_active ? (
+        <Text style={styles.venueWarning}>
+          This court has been withdrawn from Deuce because we could not confirm it exists. Do not set off without
+          checking with the host first.
+        </Text>
+      ) : !g.venue.is_verified ? (
+        <Text style={styles.venueWarning}>
+          This court was added by a player and has not been confirmed by a moderator. Check it exists before you set
+          off.
+        </Text>
+      ) : null}
+      <View style={styles.contactRow}>
+        <Pressable
+          accessibilityRole="link"
+          style={[styles.contactPill, styles.directions]}
+          onPress={() => Linking.openURL(`https://maps.apple.com/?daddr=${encodeURIComponent(place)}&dirflg=${walk !== null ? "w" : "r"}`)}
+        >
+          <SymbolView name="arrow.triangle.turn.up.right.diamond.fill" size={16} tintColor={colors.ink} />
+          <Text style={styles.contactPillText}>Directions</Text>
+        </Pressable>
+      </View>
+      <ClubContact venue={g.venue} />
+    </View>
+  );
+}
+
+function Tile({ label, value, note, children }: { label: string; value: string; note?: string; children?: ReactNode }) {
+  return (
+    <View style={styles.tile} accessible accessibilityLabel={`${label}: ${value}${note ? `, ${note}` : ""}`}>
+      <Text style={styles.tileLabel}>{label}</Text>
+      <Text style={styles.tileValue}>{value}</Text>
+      {note ? <Text style={styles.tileNote}>{note}</Text> : null}
+      {children}
+    </View>
   );
 }
 
@@ -403,16 +600,6 @@ function ClubContact({
       ) : null}
       {missing ? <Text style={text.small}>We do not have this club&apos;s {missing} yet.</Text> : null}
       {venue.contact_source && (site || venue.phone) ? <Text style={text.small}>{venue.contact_source}</Text> : null}
-    </View>
-  );
-}
-
-function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return (
-    <View style={styles.fact}>
-      {icon}
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text style={styles.factValue}>{value}</Text>
     </View>
   );
 }
@@ -615,70 +802,122 @@ function PostLikeThis() {
 }
 
 const styles = StyleSheet.create({
-  likeThis: { marginTop: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.edge },
   page: { flex: 1, backgroundColor: colors.paper },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  content: { padding: 20, paddingBottom: 32 },
-  when: { fontSize: 15, fontWeight: "600", color: colors.courtText, marginBottom: 4 },
-  title: { fontFamily: "display", fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink },
-  cancelledBox: { backgroundColor: colors.dangerWash, borderRadius: 14, padding: 14, marginBottom: 14 },
+  hero: {
+    backgroundColor: colors.band,
+    borderBottomLeftRadius: 34,
+    borderBottomRightRadius: 34,
+    paddingHorizontal: 20,
+    paddingBottom: 22,
+  },
+  heroTop: { flexDirection: "row", justifyContent: "space-between" },
+  heroTags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 18 },
+  darkTag: { backgroundColor: colors.bandRaised, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  darkTagText: { fontSize: 12, fontWeight: "700", color: colors.onBandSoft },
+  heroTime: {
+    fontFamily: "display",
+    fontSize: 96,
+    lineHeight: 92,
+    fontWeight: "800",
+    letterSpacing: -5,
+    color: colors.court,
+    marginTop: 14,
+    fontVariant: ["tabular-nums"],
+  },
+  heroLength: { fontSize: 14, fontWeight: "600", color: colors.onBandSoft, marginTop: 2 },
+  heroTitle: { fontFamily: "display", fontSize: 26, lineHeight: 30, fontWeight: "800", letterSpacing: -0.9, color: colors.onBand, marginTop: 8 },
+  court: { height: 170, borderRadius: 18, backgroundColor: CLAY_COURT, marginTop: 20, overflow: "hidden", paddingVertical: 12 },
+  courtHalf: { flex: 1, flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
+  seat: { alignItems: "center", gap: 3, width: 96 },
+  seatRing: { borderRadius: 22, borderWidth: 2, borderColor: colors.band },
+  seatOpen: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: "rgba(255,255,255,0.7)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  seatQ: { fontSize: 17, fontWeight: "800", color: colors.onBand },
+  seatName: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#e5eee8",
+    backgroundColor: colors.band,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    overflow: "hidden",
+  },
+  courtNote: { fontSize: 13, fontWeight: "600", color: colors.onBandSoft, marginTop: 10, textAlign: "center" },
+
+  body: { paddingHorizontal: 20, paddingTop: 16 },
+  cancelledBox: { backgroundColor: colors.dangerWash, borderRadius: 18, padding: 14, marginBottom: 14 },
   cancelled: { fontSize: 14, lineHeight: 20, color: colors.danger },
   underline: { textDecorationLine: "underline" },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
-  byline: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 },
-  over: { marginTop: 24, padding: 16, borderRadius: 16, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.edge, gap: 8 },
-  facts: {
-    marginTop: 20,
-    backgroundColor: colors.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.line,
-    paddingHorizontal: 16,
-  },
-  fact: {
+  fits: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.courtWash, borderRadius: 18, padding: 14, marginBottom: 14 },
+  fitsText: { flex: 1, fontSize: 15, fontWeight: "700", color: colors.courtText },
+
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  tile: { width: "48.4%", backgroundColor: colors.surface, borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16, ...lift },
+  tileLabel: { fontSize: 12, fontWeight: "600", color: colors.inkFaint },
+  tileValue: { fontFamily: "display", fontSize: 20, fontWeight: "800", letterSpacing: -0.6, color: colors.ink, marginTop: 6 },
+  tileNote: { fontSize: 12, fontWeight: "500", color: colors.inkFaint, marginTop: 2 },
+
+  card: { backgroundColor: colors.surface, borderRadius: 24, padding: 16, marginTop: 14, gap: 4, ...lift },
+  cardTitle: { fontFamily: "display", fontSize: 17, fontWeight: "800", letterSpacing: -0.3, color: colors.ink },
+  eyebrow: { fontSize: 12, fontWeight: "700", letterSpacing: 0.6, color: colors.inkFaint, textTransform: "uppercase", marginBottom: 8 },
+  hostRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  note: { fontSize: 15, lineHeight: 22, color: colors.inkSoft, fontStyle: "italic" },
+
+  venueHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  venueIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.band, alignItems: "center", justifyContent: "center" },
+  venueWarning: { marginTop: 8, fontSize: 13, lineHeight: 18, color: colors.warn },
+  contactRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  contactPill: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
+    gap: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.rule,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
   },
-  factLabel: { flex: 1, fontSize: 15, color: colors.inkFaint },
-  levelFact: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  factValue: { flexShrink: 1, textAlign: "right", fontSize: 15, fontWeight: "600", color: colors.ink },
-  section: { marginTop: 24, gap: 4 },
-  sectionTitle: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5, color: colors.inkFaint, textTransform: "uppercase", marginBottom: 6 },
-  strong: { fontSize: 17, fontWeight: "600", color: colors.ink },
+  directions: { backgroundColor: colors.court, borderColor: colors.court },
+  contactPillText: { fontSize: 15, fontWeight: "700", color: colors.ink },
+
+  bringing: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  bring: { backgroundColor: colors.chip, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  bringText: { fontSize: 14, fontWeight: "600", color: colors.ink },
+
+  threadLink: { marginTop: 14, backgroundColor: colors.band, borderRadius: 24, padding: 18, gap: 6 },
+  threadTitle: { fontFamily: "display", fontSize: 18, fontWeight: "800", letterSpacing: -0.4, color: colors.court },
+
   player: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 },
-  avatarOpen: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.edge },
-  playerName: { flex: 1, fontSize: 16, color: colors.ink },
-  hostTag: { fontSize: 12, fontWeight: "700", color: colors.courtText },
-  footer: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-    backgroundColor: colors.paper,
-  },
-  contactRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  contactPill: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 9 },
-  contactPillText: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  playerName: { flex: 1, fontSize: 16, fontWeight: "600", color: colors.ink },
   removeRow: { alignItems: "flex-end", paddingBottom: 8, gap: 4 },
   removeText: { fontSize: 14, fontWeight: "600", color: colors.danger },
-  threadLink: {
-    marginTop: 24,
-    backgroundColor: colors.courtWash,
-    borderRadius: 18,
-    padding: 16,
-    gap: 4,
+  meetingHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
+  over: { marginTop: 14, padding: 16, borderRadius: 24, backgroundColor: colors.surface, gap: 8, ...lift },
+  report: { marginTop: 22, textAlign: "center", fontSize: 14, fontWeight: "600", color: colors.inkFaint, textDecorationLine: "underline" },
+
+  sheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    gap: 6,
+    shadowColor: colors.ink,
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: -6 },
   },
-  threadTitle: { fontSize: 17, fontWeight: "700", color: colors.ink },
-  venueWarning: { marginTop: 6, fontSize: 13, lineHeight: 18, color: colors.warn },
-  meeting: { marginTop: 24, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 8 },
-  meetingHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  meetingTitle: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  inText: { fontSize: 16, fontWeight: "600", color: colors.courtText, textAlign: "center", marginBottom: 4 },
+  inText: { fontFamily: "display", fontSize: 18, fontWeight: "800", letterSpacing: -0.4, color: colors.ink, textAlign: "center", marginBottom: 4 },
   door: { marginTop: 6, textAlign: "center", fontSize: 14, color: colors.inkFaint, textDecorationLine: "underline" },
+  likeThis: { marginTop: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.rule },
 });

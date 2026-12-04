@@ -16,7 +16,7 @@ const GAME_SELECT = `
   id, host_id, event_id, sport, surface, indoor, starts_at, minutes,
   level_min, level_max, spots, taken, waiting, price_cents, court_booked, title, note, provides,
   status, cancelled_at, cancelled_reason, cancelled_by_moderator, filled_at, completed_at, not_played_at,
-  venue:venues!inner ( id, name, area, address, travel, phone, booking_url, contact_source, is_active, is_verified ),
+  venue:venues!inner ( id, name, area, address, travel, phone, booking_url, contact_source, is_active, is_verified, lat, lon ),
   players:game_players ( player_id, is_host, attendance,
     profile:profiles!inner ( id, first_name, last_name, tint, tennis_level, padel_level ) ),
   organiser:host_organiser ( id, name, acronym, tint ),
