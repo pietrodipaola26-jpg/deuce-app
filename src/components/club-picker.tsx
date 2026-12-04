@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { PinIcon } from "@/components/icons";
-import { Text, TextInput } from "@/components/text";
+import { Text } from "@/components/text";
 import { text } from "@/components/ui";
 import { colors } from "@/constants/theme";
 import { surfaceName } from "@/lib/format";
@@ -10,10 +10,10 @@ import { formatKm, kmFromCampus, NEAR_KM, roofSummary } from "@/lib/venue-facts"
 import type { Venue } from "@/lib/venues";
 
 /**
- * CHOOSING A CLUB, the website's VenuePicker (components/game/venue-picker.tsx):
- * a search box, then the clubs for the sport nearest to campus first, in two
- * groups, each with its distance, the time by car, its area, and whether a
- * moderator has confirmed it. Once one is chosen the list folds away to it,
+ * CHOOSING A CLUB, after the website's VenuePicker (components/game/venue-picker.tsx)
+ * but without its search box, which the founder took out of the app: the clubs
+ * for the sport nearest to campus first, in two groups, each with its distance,
+ * the time by car, its area, and whether a moderator has confirmed it. Once one is chosen the list folds away to it,
  * as the website's closed combobox shows its choice.
  */
 export function ClubPicker({
@@ -26,16 +26,11 @@ export function ClubPicker({
   value: string | null;
   onChange: (id: string) => void;
 }) {
-  const [query, setQuery] = useState("");
   const [open, setOpen] = useState(!value);
   const chosen = clubs.find((v) => v.id === value);
 
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return clubs.filter((v) => `${v.name} ${v.area} ${v.address ?? ""}`.toLowerCase().includes(q));
-  }, [clubs, query]);
-  const near = shown.filter((v) => (kmFromCampus(v) ?? Infinity) < NEAR_KM);
-  const far = shown.filter((v) => (kmFromCampus(v) ?? Infinity) >= NEAR_KM);
+  const near = clubs.filter((v) => (kmFromCampus(v) ?? Infinity) < NEAR_KM);
+  const far = clubs.filter((v) => (kmFromCampus(v) ?? Infinity) >= NEAR_KM);
 
   if (chosen && !open) {
     return (
@@ -50,24 +45,11 @@ export function ClubPicker({
 
   const choose = (id: string) => {
     onChange(id);
-    setQuery("");
     setOpen(false);
   };
 
   return (
     <View>
-      <TextInput
-        accessibilityLabel="Search clubs"
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Search by club or area"
-        placeholderTextColor={colors.inkFaint}
-        autoCorrect={false}
-        style={styles.search}
-      />
-      {shown.length === 0 ? (
-        <Text style={[text.small, { marginTop: 10 }]}>No club matches “{query.trim()}”.</Text>
-      ) : null}
       {near.length > 0 ? <Text style={styles.group}>Within {NEAR_KM} km of campus</Text> : null}
       <View style={styles.list}>
         {near.map((v) => (
@@ -161,16 +143,6 @@ export function ClubDetails({ venue: v }: { venue: Venue }) {
 }
 
 const styles = StyleSheet.create({
-  search: {
-    borderWidth: 1,
-    borderColor: colors.edge,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.ink,
-    backgroundColor: colors.surface,
-  },
   group: { fontSize: 12, fontWeight: "700", letterSpacing: 0.5, textTransform: "uppercase", color: colors.inkFaint, marginTop: 16, marginBottom: 8 },
   list: { gap: 8 },
   row: {
