@@ -19,5 +19,12 @@
       "environment": "production",
       "autoIncrement": true
     }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "appleTeamId": "32JLX9SZSC"
+      }
+    }
   }
 }
