@@ -441,9 +441,11 @@ function Venue({ game: g }: { game: Game }) {
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.cardTitle}>{g.venue.name}</Text>
+          {/* The club's own travel line, below, already says how far and how
+              long; the estimate here would give a second, different time. */}
           <Text style={text.small}>
             {g.venue.area}
-            {far ? ` · ${far}${walk === null ? " from campus" : ""}` : ""}
+            {far && !g.venue.travel ? ` · ${far}${walk === null ? " from campus" : ""}` : ""}
           </Text>
         </View>
       </View>

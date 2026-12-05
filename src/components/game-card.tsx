@@ -111,8 +111,19 @@ export function GameCard({ game, mine, badge, showDay = true }: { game: Game; mi
             child, which would replace a style given to the Pressable. */}
         <View style={[styles.card, mine && styles.mine, (full && !mine) || cancelled ? styles.quiet : null]}>
           <View style={styles.time}>
-            {showDay ? <Text style={styles.day}>{formatCardDay(game.starts_at)}</Text> : null}
-            <Text style={[styles.clock, (full && !mine) || cancelled ? { color: colors.inkFaint } : null]}>
+            {/* One line too: "Tomorrow 6 Dec" broke after the 6. */}
+            {showDay ? (
+              <Text style={styles.day} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                {formatCardDay(game.starts_at)}
+              </Text>
+            ) : null}
+            {/* One line, always: "18:00" broke into "18:0" and "0" in the 82-point column. */}
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={[styles.clock, (full && !mine) || cancelled ? { color: colors.inkFaint } : null]}
+            >
               {formatTime(game.starts_at)}
             </Text>
             <Text style={styles.small}>{game.minutes} min</Text>
@@ -165,7 +176,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: "row", gap: 14, backgroundColor: colors.surface, borderRadius: 24, padding: 16, ...lift },
   mine: { borderWidth: 2, borderColor: colors.court, padding: 14 },
   quiet: { backgroundColor: colors.line, shadowOpacity: 0 },
-  time: { width: 82, paddingRight: 12, borderRightWidth: 1, borderRightColor: colors.line, gap: 4 },
+  time: { width: 92, paddingRight: 12, borderRightWidth: 1, borderRightColor: colors.line, gap: 4 },
   day: { fontSize: 12, fontWeight: "700", color: colors.inkSoft },
   clock: { fontFamily: "display", fontSize: 28, lineHeight: 30, fontWeight: "800", letterSpacing: -1.4, color: colors.ink, fontVariant: ["tabular-nums"] },
   small: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: colors.inkFaint },

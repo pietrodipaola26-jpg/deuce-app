@@ -539,8 +539,23 @@ join a real organisation. A migration should make each of them answer nothing
 to, or refuse, a sandbox account. Also: the demo seeding put a hard-court game
 at a clay-only club.
 
-**Still open:** the redesign, then the first build, TestFlight (with L1's two
-checks) and submission. (Done since: deuce #66 merged and 00059 pushed;
+**Started 5 December, after track R** (`app/publishing`): the reviewer
+notes in `~/Deuce/app-store/LISTING.md` follow the redesigned app (Log in,
+Email me a code, the Me tab, the + for posting, an empty Events tab in the
+demo, and the tab icons named); six screenshots retaken in the Floodlight look
+(JPEG, no transparency); Expo's packages brought to the SDK's patch versions
+(`expo-doctor` clean but for CocoaPods, which only a local native build needs;
+none was made, so the production build on EAS is the first Release build); two
+card fixes found on the way (a game card's day and time stay on one line, and
+the club card gives one walking time, not two); the founder's step-by-step list in `~/Deuce/app-store/PUBLISHING.md` (first build,
+TestFlight, the checks on a real iPhone, the App Store page, the reviewer,
+submission). All 59 migrations are on production.
+
+**Still open (the founder's steps in PUBLISHING.md):** the first production
+build and its Apple credentials and push key, TestFlight (with L1's two
+checks and the real-iPhone list), the App Store page, then submission. Once
+App Store Connect has the app, its Apple ID goes into `eas.json` as
+`ascAppId`. (Done since: deuce #66 merged and 00059 pushed;
 `APP_CONTACT_EMAIL` set in production; L1 merged and the link file live; the
 Apple account, declared a non-trader; the three `EXPO_PUBLIC_` values set on
 expo.dev for `production` and `preview`, on 4 December 2026.)
