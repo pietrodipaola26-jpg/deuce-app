@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { router, Tabs } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import * as Notifications from "expo-notifications";
+import { useEffect } from "react";
+import { AppState, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/avatar";
@@ -59,6 +61,18 @@ export default function Settings() {
   const joined = [p?.programme, p?.languages?.length ? `plays in ${p.languages.join(" and ")}` : null].filter(Boolean).join(" · ");
   const about = joined ? joined[0].toUpperCase() + joined.slice(1) : "";
   const rated = (s?.rating_count ?? 0) > 0;
+  // Asked again when the app comes back from iOS Settings, so the change shows.
+  const notifications = useQuery({
+    queryKey: ["notification-permission"],
+    queryFn: async () => (await Notifications.getPermissionsAsync()).granted,
+  });
+  const recheck = notifications.refetch;
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "active") void recheck();
+    });
+    return () => sub.remove();
+  }, [recheck]);
 
   return (
     <>
@@ -94,7 +108,13 @@ export default function Settings() {
 
         <View style={styles.body}>
           <Group title="You">
-            <Row icon="person" label="Edit your profile" onPress={() => router.push("/profile")} />
+            {/* iOS keeps the switch; this shows where it stands and goes there. */}
+            <Row
+              icon="bell"
+              label="Notifications"
+              detail={notifications.data === undefined ? undefined : notifications.data ? "On" : "Off"}
+              onPress={() => Linking.openSettings()}
+            />
             {profile ? (
               <Row
                 icon="chart.bar"

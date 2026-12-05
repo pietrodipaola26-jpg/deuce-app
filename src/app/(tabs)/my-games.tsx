@@ -92,7 +92,8 @@ export default function MyGames() {
         hosting.length === 0 ? (
           <Empty
             title="You are not hosting anything."
-            body="The person who posts picks the court, the time and the level. Saturday afternoons fill fastest."
+            body="The person who posts picks the court, the time and the level."
+            hosting
           />
         ) : (
           <Timeline games={hosting} userId={userId} />
@@ -259,14 +260,24 @@ function PastRow({ game: g, rate, confirm }: { game: Game; rate: boolean; confir
   );
 }
 
-function Empty({ title, body }: { title: string; body: string }) {
+function Empty({ title, body, hosting }: { title: string; body: string; hosting?: boolean }) {
   return (
     <View style={styles.empty}>
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={[text.body, { textAlign: "center" }]}>{body}</Text>
       <View style={{ alignSelf: "stretch", gap: 4 }}>
-        <Button label="Find a game" onPress={() => router.navigate("/games")} />
-        <Button variant="quiet" label="Post one" onPress={() => router.push("/games/new")} />
+        {/* On Hosting the first thing to offer is posting. */}
+        {hosting ? (
+          <>
+            <Button label="Post a game" onPress={() => router.push("/games/new")} />
+            <Button variant="quiet" label="Find a game" onPress={() => router.navigate("/games")} />
+          </>
+        ) : (
+          <>
+            <Button label="Find a game" onPress={() => router.navigate("/games")} />
+            <Button variant="quiet" label="Post one" onPress={() => router.push("/games/new")} />
+          </>
+        )}
       </View>
     </View>
   );

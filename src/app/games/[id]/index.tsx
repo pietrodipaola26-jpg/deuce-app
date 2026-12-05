@@ -152,7 +152,8 @@ export default function GameScreen() {
             </Tile>
             <Tile label="Price each" value={shortPrice(g.price_cents)} note="Paid at the club" />
             <Tile label="Surface" value={surfaceLabel(g.surface)} note={g.indoor ? "Indoor court" : "Outdoor court"} />
-            <Tile label="Court" value={g.court_booked ? "Booked" : "Not yet"} note={`${g.minutes} min`} />
+            {/* "Not yet" only while it could still be booked: a played game read "Not yet". */}
+            <Tile label="Court" value={g.court_booked ? "Booked" : open ? "Not yet" : "Not booked"} note={`${g.minutes} min`} />
           </View>
           <Text style={[text.small, { marginTop: 10 }]}>
             Paid at the club, as the {by} set it. Nothing is paid through Deuce and Deuce takes no cut.

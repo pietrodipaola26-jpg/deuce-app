@@ -22,8 +22,9 @@ export function AfterGame({ game, state, userId }: { game: Game; state: GameStat
 
   if (state === "played") {
     const others = game.players.filter((p) => p.player_id !== userId);
+    const done = others.length > 0 && others.every((p) => ratings.data?.some((r) => r.ratee_id === p.player_id));
     return (
-      <Panel title="Rate the people you played.">
+      <Panel title={done ? "You rated everyone. Thank you." : "Rate the people you played."}>
         <Text style={text.body}>
           Nobody is told who rated them, and only the average is ever shown. It takes ten seconds and it is the whole
           reason the next person can trust this.
@@ -31,7 +32,9 @@ export function AfterGame({ game, state, userId }: { game: Game; state: GameStat
         <Text style={[text.small, { marginTop: 8 }]}>
           {others.length === 0
             ? "Nobody else was in this game, so there is nobody to rate."
-            : "Ratings are final. Once you save one it cannot be changed, so take the ten seconds."}
+            : done
+              ? "Your ratings are saved, and they are final."
+              : "Ratings are final. Once you save one it cannot be changed, so take the ten seconds."}
         </Text>
         {others.map((p) => {
           const given = ratings.data?.find((r) => r.ratee_id === p.player_id);

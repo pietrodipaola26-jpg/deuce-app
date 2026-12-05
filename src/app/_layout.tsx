@@ -7,6 +7,7 @@ import { useEffect } from "react";
 
 import { face, fontFiles } from "@/constants/fonts";
 import { ReasonSheetHost } from "@/components/reason-sheet";
+import { SheetCancel } from "@/components/sheet-cancel";
 import { colors } from "@/constants/theme";
 import { useGameNudges } from "@/lib/alerts";
 import { linkShown, takeLink } from "@/lib/pending-link";
@@ -77,7 +78,7 @@ function Routes() {
         </Stack.Protected>
         <Stack.Protected guard={stage === "organiser"} redirectTo={landing}>
           <Stack.Screen name="organiser/(tabs)" options={{ headerShown: false, title: "Home" }} />
-          <Stack.Screen name="organiser/events/new" options={{ title: "Create event", presentation: "modal" }} />
+          <Stack.Screen name="organiser/events/new" options={{ title: "Create event", presentation: "modal", headerLeft: SheetCancel }} />
           <Stack.Screen name="organiser/events/[id]" options={{ title: "" }} />
           <Stack.Screen name="organiser/games/[id]" options={{ title: "" }} />
           <Stack.Screen name="organiser/profile" options={{ title: "Your organisation" }} />
@@ -91,8 +92,8 @@ function Routes() {
           <Stack.Screen name="games/[id]/thread" options={{ title: "Thread" }} />
           {/* Players only, as on the website: an organiser has no player pages (O4). */}
           <Stack.Screen name="players/[id]" options={{ title: "" }} />
-          <Stack.Screen name="games/new" options={{ title: "Post a game", presentation: "modal" }} />
-          <Stack.Screen name="profile" options={{ title: "Your profile", presentation: "modal" }} />
+          <Stack.Screen name="games/new" options={{ title: "Post a game", presentation: "modal", headerLeft: SheetCancel }} />
+          <Stack.Screen name="profile" options={{ title: "Your profile", presentation: "modal", headerLeft: SheetCancel }} />
           <Stack.Screen name="reports" options={{ title: "Report a player" }} />
           <Stack.Screen name="blocked" options={{ title: "Blocked members" }} />
           <Stack.Screen name="organisations/index" options={{ title: "" }} />

@@ -54,7 +54,8 @@ Two sessions must never write the same number. Use the one given in the task.
 | 00057 | S5 rate counts expire |
 | 00058 | O4 membership request limit |
 | 00059 | the demo sealed from organisations and events ([deuce #66](https://github.com/pietrodipaola26-jpg/deuce/pull/66)) |
-| 00060 onwards | spare: claim one here before using it |
+| 00060 | the rating alert names nobody ([deuce #68](https://github.com/pietrodipaola26-jpg/deuce/pull/68)) |
+| 00061 onwards | spare: claim one here before using it |
 
 ### Models
 
@@ -559,6 +560,22 @@ App Store Connect has the app, its Apple ID goes into `eas.json` as
 `APP_CONTACT_EMAIL` set in production; L1 merged and the link file live; the
 Apple account, declared a non-trader; the three `EXPO_PUBLIC_` values set on
 expo.dev for `production` and `preview`, on 4 December 2026.)
+
+**TestFlight walkthrough, 5 December** (build 1.0.0 (3), run on the Mac;
+`app/testflight-fixes` and deuce #68): the rating alert said who rated you,
+against the privacy policy, so it now names nobody (00060, which also clears
+the old alerts); Post a game, Your profile and Create event had no way to
+close, so each has Cancel; the posting preview split the clock and showed
+"€ each" with no amount, so it now shows the day, the clock on one line and
+"No price yet"; "100%" broke onto two lines on a player's record; a played
+game said "Court: Not yet"; Me had two Edit buttons and no way to the
+notification switch, so it has one Edit and a Notifications row; the rating
+card says so once everyone is rated; Hosting offers posting first; Games
+said it was empty twice; "Saturday afternoons fill fastest" was a claim with
+nothing behind it, so it is gone. Still for a real iPhone: push, the two L1
+link checks, the live thread, the first tap after typing, sign-in. Open for
+the founder: hide the average rating until a player has a few ratings, since
+with one it is that person's rating.
 
 ---
 
