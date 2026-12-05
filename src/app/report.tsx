@@ -1,11 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
+import { ShieldIcon } from "@/components/icons";
 import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
-import { Button, Chip, Field, FormError, Heading, text } from "@/components/ui";
+import { Button, Field, FormError, Heading, text } from "@/components/ui";
+import { colors } from "@/constants/theme";
 import { api, ApiError } from "@/lib/api";
 
 /**
@@ -57,17 +59,27 @@ export default function Report() {
     <Screen
       footer={
         <>
-          <Button label="Send the report" onPress={send} pending={pending} />
+          <Button variant="ink" label="Send the report" onPress={send} pending={pending} />
           <Button variant="quiet" label="Never mind" onPress={() => router.back()} disabled={pending} />
         </>
       }
     >
-      <Heading title={`Report ${name || "this player"}`} lead={`This goes to a student moderator. It is confidential. ${(name || "They").split(" ")[0]} is not told who reported them. It only shows on their profile if a moderator agrees with it.`} />
-      <Text style={[text.strong, { marginBottom: 10 }]}>What happened?</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
-        {REASONS.map((r) => (
-          <Chip key={r.id} label={r.label} selected={reason === r.id} onPress={() => setReason(r.id)} />
-        ))}
+      <Text style={text.eyebrow}>Report {name || "this player"}</Text>
+      <Text style={[text.h1, { marginTop: 10 }]} accessibilityRole="header">
+        What happened?
+      </Text>
+      <View style={styles.reasons} accessibilityRole="radiogroup">
+        {REASONS.map((r) => {
+          const on = reason === r.id;
+          return (
+            <Pressable key={r.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setReason(r.id)}>
+              <View style={[styles.reason, on && styles.reasonOn]}>
+                <View style={[styles.radio, on && styles.radioOn]} />
+                <Text style={styles.reasonText}>{r.label}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
       </View>
       <Field
         label="Anything a moderator should know"
@@ -78,10 +90,37 @@ export default function Report() {
         maxLength={1000}
         style={{ minHeight: 110, paddingTop: 14, textAlignVertical: "top" }}
       />
-      <Text style={text.small}>
+      <View style={styles.note}>
+        <ShieldIcon size={18} color={colors.courtText} />
+        <Text style={[text.small, { flex: 1, color: colors.inkSoft }]}>
+          This goes to a student moderator. It is confidential. {(name || "They").split(" ")[0]} is not told who reported
+          them. It only shows on their profile if a moderator agrees with it.
+        </Text>
+      </View>
+      <Text style={[text.small, { marginTop: 12 }]}>
         If you are in danger, contact the police on 112 first. Deuce is not an emergency service.
       </Text>
       <FormError message={error} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  reasons: { gap: 8, marginTop: 20, marginBottom: 22 },
+  reason: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+    borderRadius: 18,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.rule,
+  },
+  reasonOn: { borderColor: colors.ink, borderWidth: 2 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.edge },
+  radioOn: { borderWidth: 7, borderColor: colors.ink },
+  reasonText: { flex: 1, fontSize: 16, fontWeight: "600", color: colors.ink },
+  note: { flexDirection: "row", gap: 10, alignItems: "flex-start", padding: 14, borderRadius: 16, backgroundColor: colors.chip },
+});

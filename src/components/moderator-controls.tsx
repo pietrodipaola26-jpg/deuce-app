@@ -1,8 +1,9 @@
 import { Alert, StyleSheet, View } from "react-native";
 
+import { StatusChip } from "@/components/status-chip";
 import { Text } from "@/components/text";
 import { Button } from "@/components/ui";
-import { colors } from "@/constants/theme";
+import { colors, lift } from "@/constants/theme";
 import { ApiError } from "@/lib/api";
 import { useModeratorAction } from "@/lib/moderation";
 
@@ -33,10 +34,10 @@ export function SuspendControl({ memberId, name, suspended, reason }: { memberId
   const { run, pending } = useAct();
   return (
     <View style={s.box}>
-      <Text style={s.title}>Moderator</Text>
+      <StatusChip label="Moderator" tone="ink" />
       {suspended ? <Text style={s.small}>Suspended.{reason ? ` ${reason}` : ""}</Text> : null}
       <Button
-        variant="quiet"
+        variant="danger"
         pending={pending}
         label={suspended ? `Lift ${name}'s suspension` : `Suspend ${name}`}
         onPress={() =>
@@ -59,10 +60,10 @@ export function TakeDownControl({ gameId }: { gameId: string }) {
   const { run, pending } = useAct();
   return (
     <View style={s.box}>
-      <Text style={s.title}>Moderator</Text>
+      <StatusChip label="Moderator" tone="ink" />
       <Text style={s.small}>For a fake, a duplicate, or a game a report shows is unsafe. Everyone in it is told, without your name.</Text>
       <Button
-        variant="quiet"
+        variant="danger"
         pending={pending}
         label="Take this game down"
         onPress={() => ask("Take this game down?", "Why? The people in the game are told this.", "Take it down", (r) => run("POST", `/games/${gameId}/cancel`, r))}
@@ -77,7 +78,6 @@ export function confirmRemoveMessage(run: (reason: string) => void) {
 }
 
 const s = StyleSheet.create({
-  box: { marginTop: 24, borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14, gap: 6, backgroundColor: colors.surface },
-  title: { fontSize: 15, fontWeight: "700", color: colors.ink },
-  small: { fontSize: 13, lineHeight: 18, color: colors.inkSoft },
+  box: { marginTop: 24, borderRadius: 22, padding: 16, gap: 10, backgroundColor: colors.surface, ...lift },
+  small: { fontSize: 13, lineHeight: 18, fontWeight: "500", color: colors.inkSoft },
 });

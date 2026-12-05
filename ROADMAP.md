@@ -467,8 +467,14 @@ link. Others still see only a player's rating, games played and games hosted
   `Alert.prompt`: their titles are short, and cancelling a game passes in
   journey 02.
 
-### R5. After the game and safety — **Sonnet** — status: not started (`app/redesign-after`)
+### R5. After the game and safety — **Sonnet** — status: in review (`app/redesign-after`)
 - **Do:** the after-game steps, reporting, blocking, the moderator screens and numbers.
+- **Done:** the after-game panel (a 1 to 5 scale instead of stars, still read out
+  as stars; a tally bar of answers; Played and Missed it chips), the report
+  sheet (reasons as radio cards), the reports and blocked lists, the moderator
+  queue (Open, Feedback and Decided tabs; each report a card with its reason),
+  the numbers (what is broken on night first; tiles), and the moderator
+  controls. Same data, labels and steps; no funnel, deltas or period switch.
 
 ### R6. Organiser screens — **Sonnet** — status: not started (`app/redesign-organiser`)
 - **Do:** the organiser's home, events, members and settings.

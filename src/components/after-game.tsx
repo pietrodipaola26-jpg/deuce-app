@@ -2,10 +2,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
-import { StarIcon } from "@/components/icons";
+import { Avatar } from "@/components/avatar";
 import { Text } from "@/components/text";
 import { Button, Chip, FormError, text } from "@/components/ui";
-import { colors } from "@/constants/theme";
+import { colors, lift } from "@/constants/theme";
 import { api, ApiError } from "@/lib/api";
 import { formatDay, formatTime, playerName } from "@/lib/format";
 import { useAnswerSummary, useMyRatings, type Game } from "@/lib/games";
@@ -53,14 +53,23 @@ export function AfterGame({ game, state, userId }: { game: Game; state: GameStat
           how many. Answers close {closesOn} at {formatTime(closes)}.
         </Text>
         {a?.mine == null ? <AnswerButtons gameId={game.id} /> : (
-          <Text style={[text.body, { marginTop: 12 }]}>
-            You said <Text style={text.strong}>{a.mine ? "it happened" : "it did not happen"}</Text>.
-          </Text>
+          <View style={styles.said}>
+            <Text style={text.body}>
+              You said <Text style={text.strong}>{a.mine ? "it happened" : "it did not happen"}</Text>.
+            </Text>
+          </View>
         )}
         {a ? (
-          <Text style={[text.small, { marginTop: 8 }]}>
-            {a.yes + a.no} of {a.seated} have answered: {a.yes} yes, {a.no} no.
-          </Text>
+          <View style={styles.tally}>
+            <View style={styles.track}>
+              <View style={[styles.fill, { flex: a.yes }]} />
+              <View style={[styles.fillNo, { flex: a.no }]} />
+              <View style={{ flex: Math.max(0, a.seated - a.yes - a.no) }} />
+            </View>
+            <Text style={text.small}>
+              {a.yes + a.no} of {a.seated} have answered: {a.yes} yes, {a.no} no.
+            </Text>
+          </View>
         ) : null}
       </Panel>
     );
@@ -121,15 +130,15 @@ function AnswerButtons({ gameId }: { gameId: string }) {
     ]);
 
   return (
-    <View style={{ marginTop: 12, gap: 4 }}>
+    <View style={{ marginTop: 14, gap: 8 }}>
       <FormError message={error} />
       <Button label="Yes, we played" onPress={() => answer(true)} pending={pending} />
-      <Button variant="quiet" label="No, it did not happen" onPress={() => answer(false)} disabled={pending} />
+      <Button variant="outline" label="No, it did not happen" onPress={() => answer(false)} disabled={pending} />
     </View>
   );
 }
 
-type Ratee = { id: string; first_name: string | null; last_name: string | null };
+type Ratee = { id: string; first_name: string | null; last_name: string | null; tint: number };
 
 /** Stars and a level signal for one player. Final once saved, as on the website. */
 function RatePlayer({ gameId, player, given }: { gameId: string; player: Ratee; given: number | null }) {
@@ -142,11 +151,11 @@ function RatePlayer({ gameId, player, given }: { gameId: string; player: Ratee; 
   if (given != null) {
     return (
       <View style={styles.rateRow}>
-        <Text style={styles.rateName}>{playerName(player)}</Text>
+        <Avatar person={player} size={36} />
+        <Text style={[styles.rateName, { flex: 1 }]}>{playerName(player)}</Text>
         <View style={styles.given} accessible accessibilityLabel={`You gave ${given} of 5`}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <StarIcon key={n} size={18} color={n <= given ? "#d18a00" : colors.rule} />
-          ))}
+          <Text style={styles.givenValue}>{given}</Text>
+          <Text style={styles.givenOf}>/ 5</Text>
         </View>
       </View>
     );
@@ -166,8 +175,12 @@ function RatePlayer({ gameId, player, given }: { gameId: string; player: Ratee; 
 
   return (
     <View style={styles.rateBox}>
-      <Text style={styles.rateName}>{playerName(player)}</Text>
-      <View style={styles.stars}>
+      <View style={styles.who}>
+        <Avatar person={player} size={42} />
+        <Text style={styles.rateName}>{playerName(player)}</Text>
+      </View>
+      {/* One to five, the chosen one lit. Each is still read out as stars. */}
+      <View style={styles.scale}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable
             key={n}
@@ -175,9 +188,11 @@ function RatePlayer({ gameId, player, given }: { gameId: string; player: Ratee; 
             accessibilityLabel={`${n} ${n === 1 ? "star" : "stars"}`}
             accessibilityState={{ selected: stars === n }}
             onPress={() => setStars(n)}
-            hitSlop={6}
+            style={{ flex: 1 }}
           >
-            <StarIcon size={32} color={n <= stars ? "#e0a000" : colors.rule} />
+            <View style={[styles.step, stars === n && styles.stepOn]}>
+              <Text style={[styles.stepText, stars === n && { color: colors.ink }]}>{n}</Text>
+            </View>
           </Pressable>
         ))}
       </View>
@@ -188,7 +203,7 @@ function RatePlayer({ gameId, player, given }: { gameId: string; player: Ratee; 
         <Chip label="Above their level" selected={signal === "too_high"} onPress={() => setSignal("too_high")} />
       </View>
       <FormError message={error} />
-      <Button label="Save rating" onPress={save} pending={pending} disabled={stars === 0} />
+      <Button variant="ink" label="Save rating" onPress={save} pending={pending} disabled={stars === 0} />
     </View>
   );
 }
@@ -226,28 +241,39 @@ export function AttendanceButtons({
   return (
     <View style={styles.attendance}>
       <Pressable accessibilityRole="button" accessibilityState={{ selected: state === "played" }} onPress={() => set("played")} style={[styles.mark, state === "played" && styles.markPlayed]}>
-        <Text style={[styles.markText, state === "played" && { color: colors.courtText }]}>Played</Text>
+        <Text style={[styles.markText, state === "played" && { color: colors.ink }]}>Played</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityState={{ selected: state === "no_show" }} onPress={() => set("no_show")} style={[styles.mark, state === "no_show" && styles.markNoShow]}>
-        <Text style={[styles.markText, state === "no_show" && { color: "#9a5b00" }]}>Missed it</Text>
+        <Text style={[styles.markText, state === "no_show" && { color: colors.warn }]}>Missed it</Text>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: { marginTop: 24, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 6 },
-  eyebrow: { fontSize: 12, fontWeight: "700", letterSpacing: 0.5, color: colors.courtText, textTransform: "uppercase" },
-  title: { fontFamily: "display", fontSize: 20, fontWeight: "700", color: colors.ink, marginBottom: 4 },
-  rateRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 10 },
-  rateBox: { marginTop: 14, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, gap: 10 },
-  rateName: { fontSize: 16, fontWeight: "600", color: colors.ink },
-  given: { flexDirection: "row", gap: 2 },
-  stars: { flexDirection: "row", gap: 10 },
+  panel: { marginTop: 24, backgroundColor: colors.surface, borderRadius: 24, padding: 18, gap: 6, ...lift },
+  eyebrow: { ...text.eyebrow, color: colors.courtText },
+  title: { fontFamily: "display", fontSize: 24, lineHeight: 27, fontWeight: "800", letterSpacing: -0.9, color: colors.ink, marginTop: 2, marginBottom: 4 },
+  said: { marginTop: 12, backgroundColor: colors.courtWash, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  tally: { marginTop: 12, gap: 8 },
+  track: { flexDirection: "row", height: 8, borderRadius: 4, overflow: "hidden", backgroundColor: colors.chip },
+  fill: { backgroundColor: colors.court },
+  fillNo: { backgroundColor: colors.edge },
+  rateRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
+  rateBox: { marginTop: 14, padding: 16, borderRadius: 20, backgroundColor: colors.paper, gap: 12 },
+  who: { flexDirection: "row", alignItems: "center", gap: 12 },
+  rateName: { fontSize: 16, fontWeight: "700", color: colors.ink },
+  given: { flexDirection: "row", alignItems: "baseline", gap: 3, backgroundColor: colors.court, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  givenValue: { fontFamily: "display", fontSize: 18, fontWeight: "800", color: colors.ink },
+  givenOf: { fontSize: 12, fontWeight: "700", color: colors.courtText },
+  scale: { flexDirection: "row", gap: 6 },
+  step: { height: 46, borderRadius: 14, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  stepOn: { backgroundColor: colors.court },
+  stepText: { fontFamily: "display", fontSize: 18, fontWeight: "800", color: colors.inkFaint },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   attendance: { flexDirection: "row", gap: 6 },
-  mark: { borderRadius: 999, borderWidth: 1, borderColor: colors.rule, paddingHorizontal: 10, paddingVertical: 5 },
-  markPlayed: { borderColor: colors.courtText, backgroundColor: colors.courtWash },
-  markNoShow: { borderColor: "#d18a00", backgroundColor: "#fff4e0" },
-  markText: { fontSize: 13, fontWeight: "600", color: colors.inkFaint },
+  mark: { borderRadius: 999, borderWidth: 1.5, borderColor: colors.rule, paddingHorizontal: 11, paddingVertical: 5 },
+  markPlayed: { borderColor: colors.court, backgroundColor: colors.court },
+  markNoShow: { borderColor: colors.warnWash, backgroundColor: colors.warnWash },
+  markText: { fontSize: 13, fontWeight: "700", color: colors.inkFaint },
 });
