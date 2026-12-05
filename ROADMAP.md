@@ -426,7 +426,7 @@ link. Others still see only a player's rating, games played and games hosted
   the moderators" is left out), and "no connection" promises no automatic retry.
   The organiser's first-run setup moves with R6.
 
-### R3. Playing — **Opus** — status: in review (`app/redesign-playing`)
+### R3. Playing — **Opus** — status: done ([app #37](https://github.com/pietrodipaola26-jpg/deuce-app/pull/37))
 - **Do:** Home, the games feed, a game, posting, the thread. Keeps the walking time.
 - **How the walk is worked out:** "about N min on foot" only within 3 km of
   campus (km × 1.3 for the streets, at 5 km/h); further away it says the km, as
@@ -440,9 +440,27 @@ link. Others still see only a player's rating, games played and games hosted
 - **New, with no server change:** the member's avatar colour (`tint`) is read
   with their profile, and a game's club comes with its coordinates.
 
-### R4. Discover and you — **Sonnet** — status: not started (`app/redesign-you`)
+### R4. Discover and you — **Sonnet** — status: in review (`app/redesign-you`)
 - **Do:** events, organisations, my games, alerts, Me, a player's page (rating,
   games played and games hosted only, for others).
+- **How events read without a date:** an event has no date of its own, so the
+  first event in the list is the spotlight (no "Featured"), and an event's page
+  says "N games · from <its first game>". Events can be narrowed to "My
+  organisations".
+- **Dropped from the canvas:** the map button, "Usually plays…", the numbers
+  funnel and the booking link on an event.
+- **My games:** Coming up as a timeline by day, Past, and Hosting (the games
+  you posted). Rows still to confirm or rate are marked one by one. A row reads
+  out like a feed card ("Tennis at <club>, <day> at <time>, You are in"),
+  which journey 02 looks for.
+- **Kept from before:** every label the journeys read ("Delete my account",
+  "Me, tab"), Me's consent record and data export, the block and report wording.
+- **New, with no server change:** `usePlayer` reads a profile and its stats in
+  one place (player page, Me, My games); settings rows can carry an icon and a
+  count.
+- **Found, not caused here:** journey 06 fails on main too. On iOS 27.2,
+  "Delete my account for good" in the DELETE prompt does not close it, so the
+  account is not deleted.
 
 ### R5. After the game and safety — **Sonnet** — status: not started (`app/redesign-after`)
 - **Do:** the after-game steps, reporting, blocking, the moderator screens and numbers.

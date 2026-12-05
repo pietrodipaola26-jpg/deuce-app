@@ -293,17 +293,17 @@ export function useMyGames(userId: string | undefined) {
       sections.notAhead.sort(newestFirst);
 
       const rated = await myRatedCounts(userId!, sections.played.map((g) => g.id), failed);
-      const toRate = sections.played.filter((g) => (rated.get(g.id) ?? 0) < g.players.length - 1).length;
+      const toRateIds = new Set(sections.played.filter((g) => (rated.get(g.id) ?? 0) < g.players.length - 1).map((g) => g.id));
 
-      let toConfirm = 0;
+      const toConfirmIds = new Set<string>();
       const waitingIds = sections.waiting.map((g) => g.id);
       if (waitingIds.length > 0) {
         const answers = await supabase.from("game_answers").select("game_id").eq("player_id", userId!).in("game_id", waitingIds);
         if (answers.error) throw failed;
         const answered = new Set((answers.data ?? []).map((r) => r.game_id));
-        toConfirm = waitingIds.filter((id) => !answered.has(id)).length;
+        for (const id of waitingIds) if (!answered.has(id)) toConfirmIds.add(id);
       }
-      return { ...sections, toRate, toConfirm };
+      return { ...sections, toRate: toRateIds.size, toConfirm: toConfirmIds.size, toRateIds, toConfirmIds };
     },
   });
 }

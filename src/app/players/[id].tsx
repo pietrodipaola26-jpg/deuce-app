@@ -1,28 +1,29 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link, router, Stack, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { ShieldIcon, StarIcon } from "@/components/icons";
+import { SuspendControl } from "@/components/moderator-controls";
+import { Mono } from "@/components/org-pieces";
+import { StatusChip } from "@/components/status-chip";
 import { Text } from "@/components/text";
 import { Button, text } from "@/components/ui";
 import { LEVELS } from "@/constants/levels";
-import { colors } from "@/constants/theme";
+import { colors, lift } from "@/constants/theme";
 import { ApiError } from "@/lib/api";
 import { useSetBlock } from "@/lib/blocks";
-import { SuspendControl } from "@/components/moderator-controls";
 import { playerName } from "@/lib/format";
 import { usePlayerOrganisations } from "@/lib/organisations";
+import { usePlayer } from "@/lib/players";
 import { useSession } from "@/lib/session";
-import { supabase } from "@/lib/supabase";
 
 /**
  * A PLAYER'S RECORD, the thing that makes playing with a stranger reasonable.
  *
  * The profile and player_stats are read through Supabase, and the database
- * decides which numbers another member may see (00037): the rating and games
- * played to everybody, the rest only to the player themself. Somebody with no
- * history shows as new, not as perfect.
+ * decides which numbers another member may see (00037): the rating, games
+ * played and games hosted to everybody, the rest only to the player themself.
+ * Somebody with no history shows as new, not as perfect.
  */
 export default function Player() {
   const { id, gameId } = useLocalSearchParams<{ id: string; gameId?: string }>();
@@ -30,21 +31,7 @@ export default function Player() {
   const isMe = me?.id === id;
   const block = useSetBlock();
   const memberships = usePlayerOrganisations(id);
-
-  const player = useQuery({
-    queryKey: ["player", id],
-    queryFn: async () => {
-      const [{ data: profile }, { data: stats }] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("id, first_name, last_name, tint, tennis_level, padel_level, languages, programme, study_year, bio, suspended_at, suspended_reason, banned_at")
-          .eq("id", id)
-          .maybeSingle(),
-        supabase.from("player_stats").select("*").eq("player_id", id).maybeSingle(),
-      ]);
-      return { profile, stats };
-    },
-  });
+  const player = usePlayer(id);
 
   if (player.isPending) return <ActivityIndicator style={{ marginTop: 60 }} color={colors.inkFaint} />;
   const p = player.data?.profile;
@@ -57,61 +44,100 @@ export default function Player() {
     );
   }
 
-  const level = (v: number | null) => (v == null ? null : `${v} ${LEVELS.find((l) => l.value === v)?.name ?? ""}`);
+  const level = (v: number | null) => (v == null ? null : `${LEVELS.find((l) => l.value === v)?.name ?? ""} ${v}`);
   const rated = (s?.rating_count ?? 0) > 0;
   const restricted = s != null && s.no_shows === null;
+  const first = p.first_name ?? "this player";
+  const about = [[p.programme, p.study_year].filter(Boolean).join(", "), p.languages.length ? p.languages.join(", ") : null]
+    .filter(Boolean)
+    .join(" · ");
+
+  function confirmBlock() {
+    const name = p!.first_name ?? "this member";
+    Alert.alert(
+      `Block ${name}?`,
+      `You will stop seeing each other's games, profiles and messages, and neither of you can join a game the other is in. Games you are both already in stay as they are. ${name} is not told. You can unblock them in Settings.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: `Block ${name}`,
+          style: "destructive",
+          onPress: () =>
+            block.mutate(
+              { playerId: p!.id, blocked: true },
+              {
+                onSuccess: () => router.back(),
+                onError: (e) =>
+                  Alert.alert("Not blocked", e instanceof ApiError ? e.message : "We could not do that just now. Please try again."),
+              },
+            ),
+        },
+      ],
+    );
+  }
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: "" }} />
-      <Text style={styles.eyebrow}>{isMe ? "This is you" : "Player"}</Text>
-      <View style={{ alignSelf: "center" }}>
-        <Avatar person={p} size={72} />
+      <View style={styles.head}>
+        <View style={styles.ring}>
+          <Avatar person={p} size={88} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.eyebrow}>{isMe ? "This is you" : "Player"}</Text>
+          <Text style={styles.name} accessibilityRole="header">
+            {playerName(p)}
+          </Text>
+          {about ? <Text style={[text.small, { marginTop: 4 }]}>{about}</Text> : null}
+          <View style={styles.tags}>
+            {level(p.tennis_level) ? <StatusChip label={`Tennis · ${level(p.tennis_level)}`} tone="ink" /> : null}
+            {level(p.padel_level) ? <StatusChip label={`Padel · ${level(p.padel_level)}`} /> : null}
+          </View>
+        </View>
       </View>
-      <Text style={styles.name}>{playerName(p)}</Text>
-      {p.programme || p.study_year ? (
-        <Text style={[text.body, { textAlign: "center" }]}>{[p.programme, p.study_year].filter(Boolean).join(", ")}</Text>
-      ) : null}
 
       <View style={styles.tiles}>
-        <Tile value={rated ? Number(s?.rating).toFixed(1) : "New"} star={rated} label={rated ? `Rating · ${s?.rating_count} ${s?.rating_count === 1 ? "game" : "games"} rated` : "Not rated yet"} />
-        <Tile value={String(s?.games_played ?? 0)} label="Games played" />
-        <Tile value={String(s?.games_hosted ?? 0)} label={s?.games_hosted === 1 ? "Game hosted" : "Games hosted"} />
-        {!restricted ? (
-          <>
-            <Tile value={s?.reliability == null ? "New" : `${s.reliability}%`} label={s?.reliability == null ? "No games yet" : "Turned up"} />
-            <Tile value={String(s?.no_shows ?? 0)} label={s?.no_shows === 1 ? "Missed game" : "Missed games"} />
-            <Tile value={String(s?.late_withdrawals ?? 0)} label="Left late" />
-            <Tile value={String(s?.reports ?? 0)} label={s?.reports === 1 ? "Report" : "Reports"} />
-          </>
-        ) : null}
+        <Tile value={String(s?.games_played ?? 0)} label="games played" />
+        <Tile
+          value={rated ? Number(s?.rating).toFixed(1) : "New"}
+          star={rated}
+          label={rated ? `rating · ${s?.rating_count} rated` : "not rated yet"}
+          lit
+        />
+        <Tile value={String(s?.games_hosted ?? 0)} label={s?.games_hosted === 1 ? "game hosted" : "games hosted"} />
       </View>
+      {!restricted ? (
+        <View style={[styles.tiles, { marginTop: 10 }]}>
+          <Tile value={s?.reliability == null ? "New" : `${s.reliability}%`} label={s?.reliability == null ? "no games yet" : "turned up"} small />
+          <Tile value={String(s?.no_shows ?? 0)} label={s?.no_shows === 1 ? "missed game" : "missed games"} small />
+          <Tile value={String(s?.late_withdrawals ?? 0)} label="left late" small />
+          <Tile value={String(s?.reports ?? 0)} label={s?.reports === 1 ? "report" : "reports"} small />
+        </View>
+      ) : null}
 
-      <View style={styles.facts}>
-        {level(p.tennis_level) ? <Fact label="Tennis" value={level(p.tennis_level)!} /> : null}
-        {level(p.padel_level) ? <Fact label="Padel" value={level(p.padel_level)!} /> : null}
-        {p.languages.length > 0 ? <Fact label="Plays in" value={p.languages.join(", ")} /> : null}
-      </View>
-
-      {p.bio ? <Text style={[text.body, { marginTop: 20 }]}>{p.bio}</Text> : null}
+      {p.bio ? <Text style={[styles.bio]}>{p.bio}</Text> : null}
 
       {memberships.data && memberships.data.length > 0 ? (
-        <View style={{ marginTop: 20 }}>
-          <Text style={styles.memberOf}>Member of</Text>
-          {memberships.data.map((o) => (
-            <Link key={o.id} href={{ pathname: "/organisations/[id]", params: { id: o.id } }} asChild>
-              <Pressable accessibilityRole="link" style={styles.org}>
-                <Avatar person={{ first_name: o.name, last_name: null, tint: o.tint, label: o.acronym }} size={26} />
-                <Text style={text.link}>{o.name}</Text>
-              </Pressable>
-            </Link>
-          ))}
+        <View style={{ marginTop: 22 }}>
+          <Text style={[text.eyebrow, { marginBottom: 10 }]}>Member of</Text>
+          <View style={styles.list}>
+            {memberships.data.map((o, i) => (
+              <Link key={o.id} href={{ pathname: "/organisations/[id]", params: { id: o.id } }} asChild>
+                <Pressable accessibilityRole="link">
+                  <View style={[styles.org, i > 0 && styles.rule]}>
+                    <Mono name={o.name} acronym={o.acronym} tint={o.tint} size={34} />
+                    <Text style={styles.orgName}>{o.name}</Text>
+                  </View>
+                </Pressable>
+              </Link>
+            ))}
+          </View>
         </View>
       ) : null}
 
       <View style={styles.meaning}>
         <View style={styles.meaningHead}>
-          <ShieldIcon size={16} color={colors.courtText} />
+          <ShieldIcon size={16} color={colors.court} />
           <Text style={styles.meaningTitle}>What this record means</Text>
         </View>
         <Text style={styles.meaningText}>
@@ -129,98 +155,73 @@ export default function Player() {
         </Text>
       </View>
 
-      {isMe ? <Button variant="quiet" label="Edit your profile" onPress={() => router.push("/profile")} /> : null}
-
-      {!isMe ? (
-        <Link href={{ pathname: "/report", params: { subjectId: p.id, gameId: gameId ?? "", name: playerName(p) } }} asChild>
-          <Pressable accessibilityRole="button" style={{ marginTop: 32 }}>
-            <Text style={styles.report}>Report {p.first_name ?? "this player"}</Text>
-          </Pressable>
-        </Link>
-      ) : null}
+      {isMe ? (
+        <View style={{ marginTop: 20 }}>
+          <Button variant="outline" label="Edit your profile" onPress={() => router.push("/profile")} />
+        </View>
+      ) : (
+        <View style={styles.actions}>
+          <View style={{ flex: 1 }}>
+            <Button
+              variant="outline"
+              label={`Report ${first}`}
+              onPress={() =>
+                router.push({ pathname: "/report", params: { subjectId: p.id, gameId: gameId ?? "", name: playerName(p) } })
+              }
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button
+              variant="danger"
+              label={block.isPending ? "Blocking…" : `Block ${first}`}
+              disabled={block.isPending}
+              onPress={confirmBlock}
+            />
+          </View>
+        </View>
+      )}
 
       {/* Moderators only (00038). The database refuses anybody else. */}
       {me?.is_moderator && !isMe && !p.banned_at ? (
         <SuspendControl memberId={p.id} name={p.first_name ?? "this member"} suspended={!!p.suspended_at} reason={p.suspended_reason} />
       ) : null}
-
-      {/* 00053. Silent: they are never told. */}
-      {!isMe ? (
-        <Pressable
-          accessibilityRole="button"
-          style={{ marginTop: 20 }}
-          disabled={block.isPending}
-          onPress={() => {
-            const first = p.first_name ?? "this member";
-            Alert.alert(
-              `Block ${first}?`,
-              `You will stop seeing each other's games, profiles and messages, and neither of you can join a game the other is in. Games you are both already in stay as they are. ${first} is not told. You can unblock them in Settings.`,
-              [
-                { text: "Cancel", style: "cancel" },
-                {
-                  text: `Block ${first}`,
-                  style: "destructive",
-                  onPress: () =>
-                    block.mutate(
-                      { playerId: p.id, blocked: true },
-                      {
-                        onSuccess: () => router.back(),
-                        onError: (e) =>
-                          Alert.alert("Not blocked", e instanceof ApiError ? e.message : "We could not do that just now. Please try again."),
-                      },
-                    ),
-                },
-              ],
-            );
-          }}
-        >
-          <Text style={styles.report}>{block.isPending ? "Blocking…" : `Block ${p.first_name ?? "this player"}`}</Text>
-        </Pressable>
-      ) : null}
     </ScrollView>
   );
 }
 
-function Tile({ value, label, star }: { value: string; label: string; star?: boolean }) {
+function Tile({ value, label, star, lit, small }: { value: string; label: string; star?: boolean; lit?: boolean; small?: boolean }) {
   return (
-    <View style={styles.tile}>
+    <View style={[styles.tile, lit && { backgroundColor: colors.court }, small && { paddingVertical: 10 }]}>
       <View style={styles.tileRow}>
-        {star ? <StarIcon size={18} color="#d18a00" /> : null}
-        <Text style={styles.tileValue}>{value}</Text>
+        {star ? <StarIcon size={18} color={colors.ink} /> : null}
+        <Text style={[styles.tileValue, small && { fontSize: 20 }]}>{value}</Text>
       </View>
-      <Text style={styles.tileLabel}>{label}</Text>
-    </View>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.fact}>
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text style={styles.factValue}>{value}</Text>
+      <Text style={[styles.tileLabel, lit && { color: colors.courtText }]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  memberOf: { fontSize: 12, fontWeight: "700", letterSpacing: 0.5, textTransform: "uppercase", color: colors.inkFaint, marginBottom: 8 },
-  org: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 5 },
-  eyebrow: { textAlign: "center", marginBottom: 12, fontSize: 13, fontWeight: "700", letterSpacing: 0.5, color: colors.inkFaint, textTransform: "uppercase" },
-  meaning: { marginTop: 20, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 8 },
-  meaningHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  meaningTitle: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  meaningText: { fontSize: 13, lineHeight: 19, color: colors.inkSoft },
   page: { flex: 1, backgroundColor: colors.paper },
-  content: { padding: 20, paddingBottom: 48, alignItems: "stretch" },
-  name: { marginTop: 12, textAlign: "center", fontFamily: "display", fontSize: 26, fontWeight: "700", color: colors.ink },
-  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 24 },
-  tile: { flexGrow: 1, flexBasis: "30%", backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 12 },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48 },
+  head: { flexDirection: "row", alignItems: "center", gap: 16 },
+  ring: { marginLeft: 6, borderRadius: 50, borderWidth: 2, borderColor: colors.court, padding: 4 },
+  eyebrow: { ...text.eyebrow },
+  name: { marginTop: 4, fontFamily: "display", fontSize: 28, lineHeight: 30, fontWeight: "800", letterSpacing: -1.2, color: colors.ink },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
+  tiles: { flexDirection: "row", gap: 10, marginTop: 22 },
+  tile: { flex: 1, backgroundColor: colors.surface, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 14, ...lift },
   tileRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  tileValue: { fontFamily: "display", fontSize: 20, fontWeight: "800", color: colors.ink },
-  tileLabel: { fontSize: 12, color: colors.inkFaint, marginTop: 2 },
-  facts: { marginTop: 20, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 16 },
-  fact: { flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  factLabel: { fontSize: 15, color: colors.inkFaint },
-  factValue: { flexShrink: 1, textAlign: "right", fontSize: 15, fontWeight: "600", color: colors.ink },
-  report: { textAlign: "center", fontSize: 15, color: colors.inkFaint, textDecorationLine: "underline" },
+  tileValue: { fontFamily: "display", fontSize: 28, fontWeight: "800", letterSpacing: -1.1, color: colors.ink },
+  tileLabel: { marginTop: 2, fontSize: 12, fontWeight: "600", color: colors.inkFaint },
+  bio: { marginTop: 20, fontSize: 16, lineHeight: 24, fontWeight: "500", color: colors.ink },
+  list: { backgroundColor: colors.surface, borderRadius: 20, overflow: "hidden", ...lift },
+  org: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  rule: { borderTopWidth: 1, borderTopColor: colors.line },
+  orgName: { flex: 1, fontSize: 15, fontWeight: "700", color: colors.ink },
+  meaning: { marginTop: 22, backgroundColor: colors.band, borderRadius: 24, padding: 18, gap: 8 },
+  meaningHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  meaningTitle: { fontSize: 15, fontWeight: "700", color: colors.onBand },
+  meaningText: { fontSize: 14, lineHeight: 20, fontWeight: "500", color: colors.onBandSoft },
+  actions: { flexDirection: "row", gap: 10, marginTop: 24 },
 });

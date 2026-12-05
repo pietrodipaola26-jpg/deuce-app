@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from "react-native";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
 
 import { Text } from "@/components/text";
 import { colors, lift } from "@/constants/theme";
@@ -18,10 +19,29 @@ export function Group({ title, children }: { title?: string; children: React.Rea
   );
 }
 
-export function Row({ label, onPress, danger }: { label: string; onPress?: () => void; danger?: boolean }) {
+/** A tappable row: an optional icon on a chalk square, the label, an optional count, and a chevron. */
+export function Row({
+  label,
+  onPress,
+  danger,
+  icon,
+  detail,
+}: {
+  label: string;
+  onPress?: () => void;
+  danger?: boolean;
+  icon?: SymbolViewProps["name"];
+  detail?: string;
+}) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
-      <Text style={[styles.rowText, danger && { color: colors.danger }]}>{label}</Text>
+      {icon ? (
+        <View style={styles.icon}>
+          <SymbolView name={icon} size={16} weight="semibold" tintColor={colors.ink} />
+        </View>
+      ) : null}
+      <Text style={[styles.rowText, { flex: 1 }, danger && { color: colors.danger }]}>{label}</Text>
+      {detail ? <Text style={styles.value}>{detail}</Text> : null}
       {!danger ? <Text style={styles.chevron}>›</Text> : null}
     </Pressable>
   );
@@ -43,7 +63,8 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: 22, ...lift },
   clip: { borderRadius: 22, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 56, paddingHorizontal: 18, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.line },
+  icon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center", marginRight: 12 },
   rowText: { fontSize: 16, fontWeight: "600", color: colors.ink },
-  chevron: { fontSize: 22, color: colors.edge },
+  chevron: { fontSize: 22, color: colors.edge, marginLeft: 10 },
   value: { fontSize: 15, fontWeight: "500", color: colors.inkFaint, marginLeft: 12 },
 });
