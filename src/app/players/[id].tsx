@@ -194,7 +194,10 @@ function Tile({ value, label, star, lit, small }: { value: string; label: string
     <View style={[styles.tile, lit && { backgroundColor: colors.court }, small && { paddingVertical: 10 }]}>
       <View style={styles.tileRow}>
         {star ? <StarIcon size={18} color={colors.ink} /> : null}
-        <Text style={[styles.tileValue, small && { fontSize: 20 }]}>{value}</Text>
+        {/* One line: "100%" broke into "100" and "%" in a small tile. */}
+        <Text style={[styles.tileValue, small && { fontSize: 20 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+          {value}
+        </Text>
       </View>
       <Text style={[styles.tileLabel, lit && { color: colors.courtText }]}>{label}</Text>
     </View>

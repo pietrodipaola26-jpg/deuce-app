@@ -14,7 +14,7 @@ import { LEVELS } from "@/constants/levels";
 import { colors } from "@/constants/theme";
 import { gameName } from "@/components/game-card";
 import { api, ApiError } from "@/lib/api";
-import { formatDay, formatLevels, formatPrice, formatTime, surfaceName, toMilanInput } from "@/lib/format";
+import { formatCardDay, formatDay, formatLevels, formatPrice, formatTime, surfaceName, toMilanInput } from "@/lib/format";
 import { useGame, type Game } from "@/lib/games";
 import { useSession } from "@/lib/session";
 import { defaultRoof, formatKm, kmFromCampus } from "@/lib/venue-facts";
@@ -441,8 +441,15 @@ function GameForm({ initial }: { initial?: Game }) {
 
       <Text style={styles.previewLabel}>How others will see it</Text>
       <View style={styles.preview} accessible accessibilityLabel="Preview of the game card">
+        {/* As on the feed's card (game-card.tsx): the day, then the time, each
+            on one line. The time used to break into "18:0" and "0". */}
         <View style={styles.previewTime}>
-          <Text style={styles.previewClock}>{formatTime(startsAt.toISOString())}</Text>
+          <Text style={styles.previewSmall} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            {formatCardDay(startsAt.toISOString())}
+          </Text>
+          <Text style={styles.previewClock} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {formatTime(startsAt.toISOString())}
+          </Text>
           <Text style={styles.previewSmall}>{minutes} min</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -462,9 +469,11 @@ function GameForm({ initial }: { initial?: Game }) {
                 {booked ? "Court booked" : "Court not booked"}
               </Text>
             ) : null}
-            <Text style={styles.previewPrice}>
-              {/^\d{1,3}([.,]\d{1,2})?$/.test(price.trim()) ? formatPrice(Math.round(Number(price.trim().replace(",", ".")) * 100)) : "€ each"}
-            </Text>
+            {/^\d{1,3}([.,]\d{1,2})?$/.test(price.trim()) ? (
+              <Text style={styles.previewPrice}>{formatPrice(Math.round(Number(price.trim().replace(",", ".")) * 100))}</Text>
+            ) : (
+              <Text style={[styles.previewSmall, { marginLeft: "auto" }]}>No price yet</Text>
+            )}
           </View>
         </View>
       </View>
@@ -544,7 +553,7 @@ const styles = StyleSheet.create({
   includesText: { fontSize: 12, fontWeight: "700", color: colors.courtText },
   previewLabel: { fontSize: 12, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", color: colors.inkFaint, marginBottom: 10 },
   preview: { flexDirection: "row", gap: 14, backgroundColor: colors.band, borderRadius: 24, padding: 16, marginBottom: 18 },
-  previewTime: { width: 70, paddingRight: 10, borderRightWidth: 1, borderRightColor: colors.bandLine },
+  previewTime: { width: 86, paddingRight: 10, gap: 2, borderRightWidth: 1, borderRightColor: colors.bandLine },
   previewClock: { fontFamily: "display", fontSize: 26, fontWeight: "800", letterSpacing: -1.2, color: colors.court },
   previewSmall: { fontSize: 13, fontWeight: "500", color: colors.onBandSoft, marginTop: 3 },
   previewTitle: { fontFamily: "display", fontSize: 17, fontWeight: "800", letterSpacing: -0.3, color: colors.onBand },

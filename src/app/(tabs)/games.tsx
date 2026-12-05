@@ -186,10 +186,9 @@ export default function Feed() {
 
             <View style={styles.summary}>
               <Text style={[text.small, { flex: 1 }]}>
-                {count === undefined ? (
+                {/* At 0 the list's own empty message says it; saying it twice read as a fault. */}
+                {count === undefined || count === 0 ? (
                   ""
-                ) : count === 0 ? (
-                  "No games match that just yet."
                 ) : (
                   <>
                     <Text style={text.strong}>
@@ -221,7 +220,7 @@ export default function Feed() {
               <Text style={[text.body, { textAlign: "center" }]}>
                 {anyFilter
                   ? "Widen the level, the day or the time, or post a game of your own. A posted game fills far more often than a message asking whether anybody is free."
-                  : "Somebody has to go first, and it is a better deal than it sounds: the person who posts picks the court, the time and the level. Saturday afternoons fill fastest."}
+                  : "Somebody has to go first, and it is a better deal than it sounds: the person who posts picks the court, the time and the level."}
               </Text>
               {anyFilter ? <Button variant="quiet" label="Clear the filters" onPress={() => setChoice(DEFAULTS)} /> : null}
               <Button label="Post a game" onPress={() => router.push("/games/new")} />
