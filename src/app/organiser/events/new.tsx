@@ -15,7 +15,7 @@ import {
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { Button, Chip, Field, FormError, text } from "@/components/ui";
-import { colors } from "@/constants/theme";
+import { colors, lift } from "@/constants/theme";
 import { ApiError } from "@/lib/api";
 import { useOrganiserAction } from "@/lib/organiser";
 import { useVenues } from "@/lib/venues";
@@ -175,8 +175,8 @@ export default function NewEvent() {
 }
 
 const s = StyleSheet.create({
-  open: { borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14, marginBottom: 12, backgroundColor: colors.surface },
-  closed: { borderWidth: 1, borderColor: colors.line, borderRadius: 16, padding: 14, marginBottom: 10, backgroundColor: colors.surface, gap: 2 },
-  head: { flexDirection: "row", justifyContent: "space-between", marginBottom: 12 },
-  number: { fontSize: 15, fontWeight: "700", color: colors.ink },
+  open: { borderRadius: 22, padding: 16, marginBottom: 12, backgroundColor: colors.surface, ...lift },
+  closed: { borderRadius: 22, padding: 16, marginBottom: 10, backgroundColor: colors.surface, gap: 2, ...lift },
+  head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  number: { fontFamily: "display", fontSize: 17, fontWeight: "800", letterSpacing: -0.4, color: colors.ink },
 });

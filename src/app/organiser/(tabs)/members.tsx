@@ -1,7 +1,8 @@
-import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { pieces } from "@/components/org-pieces";
 import { MemberRow } from "@/components/organiser-pieces";
+import { StatusChip } from "@/components/status-chip";
 import { Text } from "@/components/text";
 import { colors } from "@/constants/theme";
 import { useOrganiserMembers } from "@/lib/organiser";
@@ -18,27 +19,47 @@ export default function OrganiserMembers() {
 
   return (
     <ScrollView style={pieces.page} contentContainerStyle={pieces.content} refreshControl={<RefreshControl {...pull} tintColor={colors.inkFaint} />}>
-      <Text style={pieces.lead}>
+      <Text style={[pieces.lead, { marginTop: 0 }]}>
         Members see and join your members only games. Players see how many members you have, never who they are.
       </Text>
       {members.isPending ? (
         <ActivityIndicator style={{ marginTop: 30 }} color={colors.inkFaint} />
       ) : (
         <>
-          <Text style={[pieces.eyebrow, { marginTop: 24 }]}>Requests ({requests.length})</Text>
+          <View style={styles.head}>
+            <Text style={pieces.eyebrow}>Asked to join</Text>
+            {requests.length > 0 ? <StatusChip label={`${requests.length} waiting`} tone="danger" /> : null}
+          </View>
           {requests.length === 0 ? (
-            <Text style={[pieces.soft, { marginTop: 8 }]}>No requests waiting.</Text>
+            <Text style={[pieces.soft, { marginTop: 4 }]}>No requests waiting.</Text>
           ) : (
-            <View style={pieces.panel}>{requests.map((m, i) => <MemberRow key={m.playerId} member={m} first={i === 0} />)}</View>
+            <View style={[pieces.panel, { marginTop: 0 }]}>
+              {requests.map((m, i) => (
+                <MemberRow key={m.playerId} member={m} first={i === 0} />
+              ))}
+            </View>
           )}
-          <Text style={[pieces.eyebrow, { marginTop: 24 }]}>Members ({current.length})</Text>
+          <View style={styles.head}>
+            <Text style={pieces.eyebrow}>
+              {current.length} {current.length === 1 ? "member" : "members"}
+            </Text>
+            {current.length > 1 ? <Text style={pieces.small}>Newest first</Text> : null}
+          </View>
           {current.length === 0 ? (
-            <Text style={[pieces.soft, { marginTop: 8 }]}>No members yet.</Text>
+            <Text style={[pieces.soft, { marginTop: 4 }]}>No members yet.</Text>
           ) : (
-            <View style={pieces.panel}>{current.map((m, i) => <MemberRow key={m.playerId} member={m} first={i === 0} />)}</View>
+            <View style={[pieces.panel, { marginTop: 0 }]}>
+              {current.map((m, i) => (
+                <MemberRow key={m.playerId} member={m} first={i === 0} />
+              ))}
+            </View>
           )}
         </>
       )}
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 26, marginBottom: 10 },
+});
