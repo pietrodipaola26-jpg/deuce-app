@@ -467,7 +467,7 @@ link. Others still see only a player's rating, games played and games hosted
   `Alert.prompt`: their titles are short, and cancelling a game passes in
   journey 02.
 
-### R5. After the game and safety — **Sonnet** — status: in review (`app/redesign-after`)
+### R5. After the game and safety — **Sonnet** — status: done ([app #40](https://github.com/pietrodipaola26-jpg/deuce-app/pull/40))
 - **Do:** the after-game steps, reporting, blocking, the moderator screens and numbers.
 - **Done:** the after-game panel (a 1 to 5 scale instead of stars, still read out
   as stars; a tally bar of answers; Played and Missed it chips), the report
@@ -476,8 +476,23 @@ link. Others still see only a player's rating, games played and games hosted
   the numbers (what is broken on night first; tiles), and the moderator
   controls. Same data, labels and steps; no funnel, deltas or period switch.
 
-### R6. Organiser screens — **Sonnet** — status: not started (`app/redesign-organiser`)
+### R6. Organiser screens — **Sonnet** — status: in review (`app/redesign-organiser`)
 - **Do:** the organiser's home, events, members and settings.
+- **Done:** Home leads with the next event on night (the day and time of its
+  next game still to come, places taken, Manage event), then the join requests,
+  answerable there, a Members tile and a Create event tile, the events coming
+  up and past, and the latest alerts. My events has Active and Past and
+  cancelled tabs and a + in the header; each event is a card with a date block
+  and a places bar. Members has the requests first with a count, then the
+  members. Settings opens on night with the organisation as players see it
+  (mark, name, bio, members, events and games hosted) and an Edit button.
+  The new-event game cards, the event page and a game's page take the card
+  look through the shared pieces; the organiser's first-run setup and profile
+  form were already built from the shared fields and buttons.
+- **Dropped from the canvas:** the "Player view" chip (an organiser has no
+  player view).
+- **Fixed on the way:** a cancelled event no longer reads "No games · 1 game"
+  (the count includes its cancelled games, which have no date).
 
 ## Publishing (after the founder signs off on V)
 
