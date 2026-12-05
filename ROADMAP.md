@@ -293,7 +293,7 @@ everything here stays invisible to real users until the founder opens it.
 
 ## Track V: the full check in the Simulator
 
-### V1. Automated journeys — **Sonnet** — status: in review (`app/journeys`)
+### V1. Automated journeys — **Sonnet** — status: done ([app #26](https://github.com/pietrodipaola26-jpg/deuce-app/pull/26))
 - **Needs:** tracks P, A, H done. **Branch:** `app/journeys`.
 - **Do:** scripted runs of sign in, onboarding, posting, joining, the waiting
   list, the thread, after-game steps, deletion (Maestro or the Simulator tools).
@@ -383,7 +383,7 @@ own screens, the report screen's player picker, the thread as its own screen.
 game preview (L1 covers links), the cookies page, and the separate sign-up
 page (the app's one sign-in screen does both).
 
-### V3. Fixes from the founder's feedback — **Sonnet** — status: in review (`app/parity-fixes`)
+### V3. Fixes from the founder's feedback — **Sonnet** — status: done ([app #28](https://github.com/pietrodipaola26-jpg/deuce-app/pull/28))
 - **Do:** the items the founder picks from V2's list (A1 to A3 at least, as
   they are needed for submission), plus what the founder finds trying the app
   in the Simulator. A1 and B4 need the game's organiser and event, which the
@@ -476,7 +476,7 @@ link. Others still see only a player's rating, games played and games hosted
   the numbers (what is broken on night first; tiles), and the moderator
   controls. Same data, labels and steps; no funnel, deltas or period switch.
 
-### R6. Organiser screens — **Sonnet** — status: in review (`app/redesign-organiser`)
+### R6. Organiser screens — **Sonnet** — status: done ([app #41](https://github.com/pietrodipaola26-jpg/deuce-app/pull/41))
 - **Do:** the organiser's home, events, members and settings.
 - **Done:** Home leads with the next event on night (the day and time of its
   next game still to come, places taken, Manage event), then the join requests,
@@ -493,6 +493,17 @@ link. Others still see only a player's rating, games played and games hosted
   player view).
 - **Fixed on the way:** a cancelled event no longer reads "No games · 1 game"
   (the count includes its cancelled games, which have no date).
+
+### R7. The "Why?" sheet — **Sonnet** — status: in review (`app/reason-sheet`)
+- **Why:** on iOS 27 the system text prompt spends the first tap on its button
+  closing the keyboard, so "Cancel the game" seemed to do nothing (the same
+  fault #39 fixed for deleting an account). Journey 02 still passed, because
+  its check for "cancelled" matched the prompt's own wording.
+- **Done:** every reason prompt is now the app's own sheet
+  (`components/reason-sheet.tsx`, shown by one host in the root layout): a host
+  cancelling a game or removing a player, an organiser cancelling or taking a
+  player out, and a moderator's actions. No `Alert.prompt` is left. Journey 02
+  now checks the game page's banner, "This game was cancelled by the host".
 
 ## Publishing (after the founder signs off on V)
 

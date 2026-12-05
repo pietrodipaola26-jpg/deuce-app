@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { pieces } from "@/components/org-pieces";
+import { askReason as ask } from "@/components/reason-sheet";
 import { StatusChip } from "@/components/status-chip";
 import { Text } from "@/components/text";
 import { colors, lift } from "@/constants/theme";
@@ -220,25 +221,19 @@ export function MemberRow({
   );
 }
 
-/** Asks for the reason the players are told, then acts. */
+/** Asks for the reason the players are told, then acts (the app's own sheet: see reason-sheet.tsx). */
 export function askReason(
   then: (reason: string) => void,
   title = "Why?",
   message = "The players are told, with your reason.",
 ) {
-  Alert.prompt(
+  ask({
     title,
     message,
-    [
-      { text: "Back", style: "cancel" },
-      {
-        text: "Confirm",
-        style: "destructive",
-        onPress: (reason?: string) => then(reason ?? ""),
-      },
-    ],
-    "plain-text",
-  );
+    confirmLabel: "Confirm",
+    keepLabel: "Back",
+    onConfirm: then,
+  });
 }
 
 export function Small({

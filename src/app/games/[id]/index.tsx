@@ -22,6 +22,7 @@ import { formatDay, formatFullDate, formatPrice, formatTime, playerName, startsW
 import { useGame, useMyAttendanceMarks, useSeatAction, useWaitlistPosition, type Game } from "@/lib/games";
 import { canMarkAttendance, gameState } from "@/lib/lifecycle";
 import { TakeDownControl } from "@/components/moderator-controls";
+import { askReason } from "@/components/reason-sheet";
 import { useSession } from "@/lib/session";
 import { howFar, kmFromCampus, walkMinutes } from "@/lib/venue-facts";
 
@@ -543,15 +544,14 @@ function RemovePlayer({ gameId, playerId, name }: { gameId: string; playerId: st
         accessibilityRole="button"
         disabled={pending}
         onPress={() =>
-          Alert.prompt(
-            `Remove ${name}?`,
-            "They are told, and cannot join again. A reason helps (optional).",
-            [
-              { text: "Keep", style: "cancel" },
-              { text: "Remove", style: "destructive", onPress: (reason?: string) => remove(reason?.trim() ?? "") },
-            ],
-            "plain-text",
-          )
+          askReason({
+            title: `Remove ${name}?`,
+            message: "They are told, and cannot join again.",
+            label: "A reason helps (optional)",
+            confirmLabel: "Remove",
+            keepLabel: "Keep",
+            onConfirm: remove,
+          })
         }
       >
         <Text style={styles.removeText}>{pending ? "Removing…" : "Remove"}</Text>
@@ -673,15 +673,15 @@ function Actions({ gameId, seated, host, full, startsSoon, position, waiting, sp
           label="Cancel this game"
           pending={pending}
           onPress={() =>
-            Alert.prompt(
-              "Cancel this game?",
-              "Everybody in the game is told, in the thread and in their alerts. A cancelled game cannot be reopened. Post a new one instead. Why? (optional, and they will see it)",
-              [
-                { text: "Keep it", style: "cancel" },
-                { text: "Cancel the game", style: "destructive", onPress: (reason?: string) => run({ kind: "cancel", reason }) },
-              ],
-              "plain-text",
-            )
+            askReason({
+              title: "Cancel this game?",
+              message:
+                "Everybody in the game is told, in the thread and in their alerts. A cancelled game cannot be reopened. Post a new one instead.",
+              label: "Why? (optional, and they will see it)",
+              confirmLabel: "Cancel the game",
+              keepLabel: "Keep it",
+              onConfirm: (reason) => run({ kind: "cancel", reason }),
+            })
           }
         />
       </>
