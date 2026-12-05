@@ -3,12 +3,18 @@
 appId: host.exp.Exponent
 name: Delete the account
 ---
-# Out of any game page, back to the tabs.
+# Out of any game page, back to the tabs. iOS's swipe from the left edge,
+# not the Back button: after journey 05 the page is scrolled down and the
+# button is out of sight.
 - repeat:
+    times: 4
     while:
-      visible: "Back"
+      notVisible: "Me, tab.*"
     commands:
-      - tapOn: "Back"
+      - swipe:
+          start: 1%, 50%
+          end: 80%, 50%
+      - waitForAnimationToEnd
 - tapOn: "Me, tab.*"
 - scrollUntilVisible:
     element: "Delete my account"
