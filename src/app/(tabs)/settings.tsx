@@ -5,13 +5,14 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/avatar";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { Group, InfoRow, Row } from "@/components/rows";
 import { StatusChip } from "@/components/status-chip";
 import { Text } from "@/components/text";
 import { FormError, text } from "@/components/ui";
 import { LEVELS } from "@/constants/levels";
 import { colors } from "@/constants/theme";
-import { useMyData } from "@/lib/account";
+import { PLAYER_DELETE, useMyData } from "@/lib/account";
 import { env } from "@/lib/env";
 import { formatDayMonth, playerName } from "@/lib/format";
 import { useOpenReportCount } from "@/lib/moderation";
@@ -33,7 +34,7 @@ export default function Settings() {
   const organisations = useOrganisations(profile?.id);
   // Moderators only (M2); the database returns nothing to anybody else.
   const openReports = useOpenReportCount(!!profile?.is_moderator);
-  const { error, busy, exportData, confirmDelete } = useMyData();
+  const { error, busy, exportData, asking, confirmDelete, closeDelete, deleteAccount } = useMyData();
   // The consent record (the website's settings): when each promise was made.
   const record = useQuery({
     queryKey: ["consents", profile?.id],
@@ -60,111 +61,116 @@ export default function Settings() {
   const rated = (s?.rating_count ?? 0) > 0;
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 120 }}>
-      <Tabs.Screen options={{ headerShown: false }} />
-      <View style={[styles.hero, { paddingTop: insets.top + 14 }]}>
-        <View style={styles.heroTop}>
-          {profile ? <Avatar person={profile} size={76} /> : <View style={{ height: 76 }} />}
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/profile")}
-            style={({ pressed }) => [styles.edit, pressed && { opacity: 0.7 }]}
-          >
-            <Text style={styles.editText}>Edit profile</Text>
-          </Pressable>
-        </View>
-        <Text style={styles.name} accessibilityRole="header">
-          {profile ? playerName(profile) : ""}
-        </Text>
-        {about ? <Text style={styles.about}>{about}</Text> : null}
-        {level(p?.tennis_level) || level(p?.padel_level) ? (
-          <View style={styles.tags}>
-            {level(p?.tennis_level) ? <StatusChip label={`Tennis · ${level(p?.tennis_level)}`} tone="live" /> : null}
-            {level(p?.padel_level) ? <Text style={styles.darkTag}>Padel · {level(p?.padel_level)}</Text> : null}
+    <>
+      <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 120 }}>
+        <Tabs.Screen options={{ headerShown: false }} />
+        <View style={[styles.hero, { paddingTop: insets.top + 14 }]}>
+          <View style={styles.heroTop}>
+            {profile ? <Avatar person={profile} size={76} /> : <View style={{ height: 76 }} />}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push("/profile")}
+              style={({ pressed }) => [styles.edit, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={styles.editText}>Edit profile</Text>
+            </Pressable>
           </View>
-        ) : null}
-        <View style={styles.stats}>
-          <Stat value={String(s?.games_played ?? 0)} label="games played" />
-          <Stat value={s?.reliability == null ? "New" : `${s.reliability}%`} label="turned up" />
-          <Stat value={rated ? Number(s?.rating).toFixed(1) : "New"} label={rated ? "from players" : "not rated yet"} />
-        </View>
-      </View>
-
-      <View style={styles.body}>
-        <Group title="You">
-          <Row icon="person" label="Edit your profile" onPress={() => router.push("/profile")} />
-          {profile ? (
-            <Row
-              icon="chart.bar"
-              label="My record, as others see it"
-              onPress={() => router.push({ pathname: "/players/[id]", params: { id: profile.id } })}
-            />
+          <Text style={styles.name} accessibilityRole="header">
+            {profile ? playerName(profile) : ""}
+          </Text>
+          {about ? <Text style={styles.about}>{about}</Text> : null}
+          {level(p?.tennis_level) || level(p?.padel_level) ? (
+            <View style={styles.tags}>
+              {level(p?.tennis_level) ? <StatusChip label={`Tennis · ${level(p?.tennis_level)}`} tone="live" /> : null}
+              {level(p?.padel_level) ? <Text style={styles.darkTag}>Padel · {level(p?.padel_level)}</Text> : null}
+            </View>
           ) : null}
-          <Row
-            icon="flag"
-            label="Organisations"
-            detail={memberOf > 0 ? String(memberOf) : undefined}
-            onPress={() => router.push("/organisations")}
-          />
-        </Group>
+          <View style={styles.stats}>
+            <Stat value={String(s?.games_played ?? 0)} label="games played" />
+            <Stat value={s?.reliability == null ? "New" : `${s.reliability}%`} label="turned up" />
+            <Stat value={rated ? Number(s?.rating).toFixed(1) : "New"} label={rated ? "from players" : "not rated yet"} />
+          </View>
+        </View>
 
-        {/* A consent you cannot go and look at is one you cannot meaningfully withdraw. */}
-        <Group title="What you agreed to">
-          <InfoRow label="You confirmed you are 18 or over" value={when(record.data?.age_confirmed_at)} />
-          <InfoRow label="You accepted the community rules and terms" value={when(record.data?.terms_accepted_at)} />
-          <Text style={[text.small, styles.note, { paddingBottom: 12 }]}>
-            If we change anything that matters, you are told in the app before it takes effect. Withdrawing consent means
-            deleting your account, because there is no version of Deuce that works without these.
-          </Text>
-        </Group>
-
-        <Group title="Your data">
-          <Text style={[text.small, styles.note]}>
-            Everything Deuce holds about you, as one file: your account, profile, games, messages, ratings you gave,
-            reports you filed, alerts and feedback. Ratings you received come as your average, because each one is
-            anonymous.
-          </Text>
-          <Row icon="arrow.down.doc" label={busy === "export" ? "Building your file…" : "Download my data"} onPress={exportData} />
-        </Group>
-
-        {profile?.is_moderator ? (
-          <Group title="Moderation">
+        <View style={styles.body}>
+          <Group title="You">
+            <Row icon="person" label="Edit your profile" onPress={() => router.push("/profile")} />
+            {profile ? (
+              <Row
+                icon="chart.bar"
+                label="My record, as others see it"
+                onPress={() => router.push({ pathname: "/players/[id]", params: { id: profile.id } })}
+              />
+            ) : null}
             <Row
-              icon="tray"
-              label={openReports.data ? `Reports and feedback · ${openReports.data} open` : "Reports and feedback"}
-              onPress={() => router.push("/moderator")}
+              icon="flag"
+              label="Organisations"
+              detail={memberOf > 0 ? String(memberOf) : undefined}
+              onPress={() => router.push("/organisations")}
             />
-            <Row icon="chart.line.uptrend.xyaxis" label="The numbers" onPress={() => router.push("/numbers")} />
           </Group>
-        ) : null}
 
-        <Group title="Safety">
-          <Row icon="exclamationmark.bubble" label="Report a player" onPress={() => router.push("/reports")} />
-          <Row icon="nosign" label="Blocked members" onPress={() => router.push("/blocked")} />
-          <Row icon="checkmark.shield" label="Community rules" onPress={() => legal("community")} />
-        </Group>
+          {/* A consent you cannot go and look at is one you cannot meaningfully withdraw. */}
+          <Group title="What you agreed to">
+            <InfoRow label="You confirmed you are 18 or over" value={when(record.data?.age_confirmed_at)} />
+            <InfoRow label="You accepted the community rules and terms" value={when(record.data?.terms_accepted_at)} />
+            <Text style={[text.small, styles.note, { paddingBottom: 12 }]}>
+              If we change anything that matters, you are told in the app before it takes effect. Withdrawing consent means
+              deleting your account, because there is no version of Deuce that works without these.
+            </Text>
+          </Group>
 
-        <Group title="Help">
-          <Row icon="bubble.left" label="Send feedback" onPress={() => router.push("/feedback")} />
-          <Row icon="doc.text" label="Terms" onPress={() => legal("terms")} />
-          <Row icon="lock" label="Privacy" onPress={() => legal("privacy")} />
-        </Group>
+          <Group title="Your data">
+            <Text style={[text.small, styles.note]}>
+              Everything Deuce holds about you, as one file: your account, profile, games, messages, ratings you gave,
+              reports you filed, alerts and feedback. Ratings you received come as your average, because each one is
+              anonymous.
+            </Text>
+            <Row icon="arrow.down.doc" label={busy === "export" ? "Building your file…" : "Download my data"} onPress={exportData} />
+          </Group>
 
-        <FormError message={error} />
+          {profile?.is_moderator ? (
+            <Group title="Moderation">
+              <Row
+                icon="tray"
+                label={openReports.data ? `Reports and feedback · ${openReports.data} open` : "Reports and feedback"}
+                onPress={() => router.push("/moderator")}
+              />
+              <Row icon="chart.line.uptrend.xyaxis" label="The numbers" onPress={() => router.push("/numbers")} />
+            </Group>
+          ) : null}
 
-        <Group title="Account">
-          <Row label="Log out" onPress={signOut} />
-          <Row label={busy === "delete" ? "Deleting…" : "Delete my account"} danger onPress={confirmDelete} />
-        </Group>
+          <Group title="Safety">
+            <Row icon="exclamationmark.bubble" label="Report a player" onPress={() => router.push("/reports")} />
+            <Row icon="nosign" label="Blocked members" onPress={() => router.push("/blocked")} />
+            <Row icon="checkmark.shield" label="Community rules" onPress={() => legal("community")} />
+          </Group>
 
-        <Text style={[text.small, styles.signedIn]}>Signed in as {session?.user.email ?? ""}</Text>
-        <Text style={[text.small, styles.signedInNote]}>
-          This address is how Deuce knows you are at Bocconi, and it is never shown to another player. There is no
-          password on Deuce, so there is nothing here to change. You sign in with a code each time.
-          {record.data?.created_at ? ` Member since ${formatDayMonth(record.data.created_at)}.` : ""}
-        </Text>
-      </View>
-    </ScrollView>
+          <Group title="Help">
+            <Row icon="bubble.left" label="Send feedback" onPress={() => router.push("/feedback")} />
+            <Row icon="doc.text" label="Terms" onPress={() => legal("terms")} />
+            <Row icon="lock" label="Privacy" onPress={() => legal("privacy")} />
+          </Group>
+
+          <FormError message={error} />
+
+          <Group title="Account">
+            <Row label="Log out" onPress={signOut} />
+            <Row label={busy === "delete" ? "Deleting…" : "Delete my account"} danger onPress={confirmDelete} />
+          </Group>
+
+          <Text style={[text.small, styles.signedIn]}>Signed in as {session?.user.email ?? ""}</Text>
+          <Text style={[text.small, styles.signedInNote]}>
+            This address is how Deuce knows you are at Bocconi, and it is never shown to another player. There is no
+            password on Deuce, so there is nothing here to change. You sign in with a code each time.
+            {record.data?.created_at ? ` Member since ${formatDayMonth(record.data.created_at)}.` : ""}
+          </Text>
+        </View>
+      </ScrollView>
+      {/* Outside the ScrollView: inside it, the page's ScrollView took the first
+          tap on the sheet's buttons to close the keyboard. */}
+      {asking ? <ConfirmDelete {...PLAYER_DELETE} onConfirm={deleteAccount} onClose={closeDelete} /> : null}
+    </>
   );
 }
 
