@@ -1,5 +1,6 @@
 import { Alert, StyleSheet, View } from "react-native";
 
+import { askReason } from "@/components/reason-sheet";
 import { StatusChip } from "@/components/status-chip";
 import { Text } from "@/components/text";
 import { Button } from "@/components/ui";
@@ -26,7 +27,7 @@ function useAct() {
 }
 
 function ask(title: string, message: string, confirm: string, then: (reason: string) => void) {
-  Alert.prompt(title, message, [{ text: "Back", style: "cancel" }, { text: confirm, style: "destructive", onPress: (r?: string) => then(r ?? "") }], "plain-text");
+  askReason({ title, message, confirmLabel: confirm, keepLabel: "Back", onConfirm: then });
 }
 
 /** On a player's page: suspend, or lift a suspension. Not offered for a closed account. */

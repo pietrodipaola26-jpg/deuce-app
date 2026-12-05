@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { face, fontFiles } from "@/constants/fonts";
+import { ReasonSheetHost } from "@/components/reason-sheet";
 import { colors } from "@/constants/theme";
 import { useGameNudges } from "@/lib/alerts";
 import { linkShown, takeLink } from "@/lib/pending-link";
@@ -106,6 +107,8 @@ function Routes() {
           <Stack.Screen name="report" options={{ title: "Report", presentation: "modal" }} />
         </Stack.Protected>
       </Stack>
+      {/* The "Why?" sheet that cancelling and removing ask through (reason-sheet.tsx). */}
+      <ReasonSheetHost />
       {stage === "member" ? <MemberEffects /> : null}
       {stage === "organiser" ? <OrganiserEffects /> : null}
     </>

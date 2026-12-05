@@ -75,6 +75,7 @@ name: Post a game
 - tapOn: "Cancel this game"
 - inputText: "Testing the journeys"
 - tapOn: "Cancel the game"
+# The banner on the game page, not the sheet's own wording.
 - extendedWaitUntil:
-    visible: ".*[Cc]ancelled.*"
+    visible: "This game was cancelled by the host.*"
     timeout: 10000
