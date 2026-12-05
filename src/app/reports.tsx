@@ -5,9 +5,10 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, V
 
 import { Avatar } from "@/components/avatar";
 import { ShieldIcon } from "@/components/icons";
+import { StatusChip, type ChipTone } from "@/components/status-chip";
 import { Text } from "@/components/text";
 import { text } from "@/components/ui";
-import { colors } from "@/constants/theme";
+import { colors, lift } from "@/constants/theme";
 import { env } from "@/lib/env";
 import { formatDayMonth, playerName } from "@/lib/format";
 import { useScreenRefresh } from "@/lib/refresh";
@@ -19,6 +20,7 @@ const STATUS_WORDS: Record<string, string> = {
   actioned: "Upheld",
   dismissed: "Closed, no action",
 };
+const STATUS_TONE: Record<string, ChipTone> = { open: "warn", actioned: "live", dismissed: "plain" };
 
 const REASON_WORDS: Record<string, string> = {
   no_show: "Did not turn up",
@@ -50,7 +52,7 @@ export default function Reports() {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl {...pull} tintColor={colors.inkFaint} />}
     >
-      <Text style={styles.eyebrow}>Safety</Text>
+      <Text style={text.eyebrow}>Safety</Text>
       <Text style={styles.title} accessibilityRole="header">
         Report a player.
       </Text>
@@ -83,7 +85,7 @@ export default function Reports() {
               >
                 <Pressable accessibilityRole="button" accessibilityLabel={`Report ${playerName(p)}`}>
                   <View style={[styles.row, i > 0 && styles.rule]}>
-                    <Avatar person={p} size={34} />
+                    <Avatar person={p} size={40} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.name}>{playerName(p)}</Text>
                       <Text style={text.small} numberOfLines={1}>
@@ -106,16 +108,16 @@ export default function Reports() {
           <View style={styles.card}>
             {mine.data.map((r, i) => (
               <View key={r.id} style={[styles.row, i > 0 && styles.rule]}>
-                <ShieldIcon size={16} color={colors.inkFaint} />
+                <View style={styles.shield}>
+                  <ShieldIcon size={17} color={colors.inkSoft} />
+                </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.name}>
-                    {r.subject ? playerName(r.subject) : "A player"}
-                    <Text style={styles.reason}> · {REASON_WORDS[r.reason] ?? r.reason}</Text>
-                  </Text>
+                  <Text style={styles.name}>{r.subject ? playerName(r.subject) : "A player"}</Text>
                   <Text style={text.small}>
-                    {formatDayMonth(r.created_at)} · {STATUS_WORDS[r.status] ?? r.status}
+                    {REASON_WORDS[r.reason] ?? r.reason} · {formatDayMonth(r.created_at)}
                   </Text>
                 </View>
+                <StatusChip label={STATUS_WORDS[r.status] ?? r.status} tone={STATUS_TONE[r.status] ?? "plain"} />
               </View>
             ))}
           </View>
@@ -150,17 +152,26 @@ function Waiting({ error }: { error: Error | null }) {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.paper },
-  content: { padding: 16, paddingBottom: 48 },
-  eyebrow: { fontSize: 13, fontWeight: "700", letterSpacing: 0.5, color: colors.inkFaint, textTransform: "uppercase" },
-  title: { marginTop: 8, fontFamily: "display", fontSize: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.ink },
-  lead: { marginTop: 10, fontSize: 16, lineHeight: 23, color: colors.inkSoft },
-  heading: { marginTop: 28, fontFamily: "display", fontSize: 18, fontWeight: "700", color: colors.ink },
+  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 48 },
+  title: { marginTop: 8, fontFamily: "display", fontSize: 32, lineHeight: 34, fontWeight: "800", letterSpacing: -1.3, color: colors.ink },
+  lead: { marginTop: 10, fontSize: 16, lineHeight: 23, fontWeight: "500", color: colors.inkSoft },
+  heading: { marginTop: 30, fontFamily: "display", fontSize: 22, fontWeight: "800", letterSpacing: -0.8, color: colors.ink },
   note: { marginTop: 4 },
-  card: { marginTop: 12, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.line },
-  empty: { padding: 16, gap: 8 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
-  rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  name: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  reason: { fontWeight: "400", color: colors.inkFaint },
-  action: { fontSize: 15, fontWeight: "500", color: colors.courtText },
+  card: { marginTop: 12, backgroundColor: colors.surface, borderRadius: 22, ...lift },
+  empty: { padding: 18, gap: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
+  rule: { borderTopWidth: 1, borderTopColor: colors.line },
+  name: { fontSize: 16, fontWeight: "700", color: colors.ink },
+  shield: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.chip },
+  action: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.ink,
+    borderWidth: 1.5,
+    borderColor: colors.rule,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    overflow: "hidden",
+  },
 });
