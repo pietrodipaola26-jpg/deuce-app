@@ -3,11 +3,12 @@ import * as WebBrowser from "expo-web-browser";
 import { Image, StyleSheet, View } from "react-native";
 
 import { IconTile } from "@/components/flow";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { Button, FormError, text } from "@/components/ui";
 import { colors } from "@/constants/theme";
-import { useMyData } from "@/lib/account";
+import { PLAYER_DELETE, useMyData } from "@/lib/account";
 import { env } from "@/lib/env";
 import { formatDayMonth } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -24,7 +25,7 @@ import { supabase } from "@/lib/supabase";
  */
 export default function NotHere() {
   const { profile, signOut } = useSession();
-  const { error, busy, exportData, confirmDelete } = useMyData();
+  const { error, busy, exportData, asking, confirmDelete, closeDelete, deleteAccount } = useMyData();
   const decision = useQuery({
     queryKey: ["decision", profile?.id],
     enabled: !!profile,
@@ -62,53 +63,57 @@ export default function NotHere() {
   const reason = d ? (suspended ? d.suspended_reason : d.banned_reason) : null;
 
   return (
-    <Screen bare footer={<Button variant="outline" label="Log out" onPress={signOut} />}>
-      <Brand />
-      <IconTile icon={suspended ? "pause.fill" : "xmark"} tone="danger" />
-      {since ? (
-        <View style={styles.tag}>
-          <Text style={styles.tagText}>
-            {suspended ? "Suspended" : "Closed"} on {formatDayMonth(since)}
-          </Text>
-        </View>
-      ) : null}
-      <Text style={text.h1} accessibilityRole="header">
-        {suspended ? "This account is suspended." : "This account has been closed."}
-      </Text>
-      <Text style={[text.body, styles.lead]}>
-        A student moderator {suspended ? "suspended" : "closed"} this account
-        {suspended
-          ? ", and your upcoming games were cancelled or left. A suspension can be lifted by the moderator, and you are told when it is."
-          : ", and other members can no longer see you."}
-      </Text>
-      {reason ? (
-        <View style={styles.reason}>
-          <Text style={[text.eyebrow, { marginBottom: 8 }]}>From the moderators</Text>
-          <Text style={styles.reasonText}>“{reason}”</Text>
-        </View>
-      ) : null}
-      <Text style={[text.body, { marginTop: 18 }]}>
-        This decision is final. You can read the{" "}
-        <Text style={text.link} onPress={() => WebBrowser.openBrowserAsync(`${env.EXPO_PUBLIC_API_URL}/legal/community`)}>
-          community rules
-        </Text>{" "}
-        at any time.
-      </Text>
-
-      <View style={styles.data}>
-        <Text style={text.small}>
-          You can still delete everything Deuce holds about you, and doing so is immediate. It removes your profile, your
-          seats in games, the messages you wrote and the ratings you gave.
+    <>
+      <Screen bare footer={<Button variant="outline" label="Log out" onPress={signOut} />}>
+        <Brand />
+        <IconTile icon={suspended ? "pause.fill" : "xmark"} tone="danger" />
+        {since ? (
+          <View style={styles.tag}>
+            <Text style={styles.tagText}>
+              {suspended ? "Suspended" : "Closed"} on {formatDayMonth(since)}
+            </Text>
+          </View>
+        ) : null}
+        <Text style={text.h1} accessibilityRole="header">
+          {suspended ? "This account is suspended." : "This account has been closed."}
         </Text>
-        <FormError message={error} />
-        <Button
-          variant="quiet"
-          label={busy === "export" ? "Building your file…" : "Download a copy of everything Deuce holds about you"}
-          onPress={exportData}
-        />
-        <Button variant="danger" label={busy === "delete" ? "Deleting…" : "Delete my account"} onPress={confirmDelete} />
-      </View>
-    </Screen>
+        <Text style={[text.body, styles.lead]}>
+          A student moderator {suspended ? "suspended" : "closed"} this account
+          {suspended
+            ? ", and your upcoming games were cancelled or left. A suspension can be lifted by the moderator, and you are told when it is."
+            : ", and other members can no longer see you."}
+        </Text>
+        {reason ? (
+          <View style={styles.reason}>
+            <Text style={[text.eyebrow, { marginBottom: 8 }]}>From the moderators</Text>
+            <Text style={styles.reasonText}>“{reason}”</Text>
+          </View>
+        ) : null}
+        <Text style={[text.body, { marginTop: 18 }]}>
+          This decision is final. You can read the{" "}
+          <Text style={text.link} onPress={() => WebBrowser.openBrowserAsync(`${env.EXPO_PUBLIC_API_URL}/legal/community`)}>
+            community rules
+          </Text>{" "}
+          at any time.
+        </Text>
+
+        <View style={styles.data}>
+          <Text style={text.small}>
+            You can still delete everything Deuce holds about you, and doing so is immediate. It removes your profile, your
+            seats in games, the messages you wrote and the ratings you gave.
+          </Text>
+          <FormError message={error} />
+          <Button
+            variant="quiet"
+            label={busy === "export" ? "Building your file…" : "Download a copy of everything Deuce holds about you"}
+            onPress={exportData}
+          />
+          <Button variant="danger" label={busy === "delete" ? "Deleting…" : "Delete my account"} onPress={confirmDelete} />
+        </View>
+      </Screen>
+      {/* Outside the Screen's ScrollView, like Me's. */}
+      {asking ? <ConfirmDelete {...PLAYER_DELETE} onConfirm={deleteAccount} onClose={closeDelete} /> : null}
+    </>
   );
 }
 

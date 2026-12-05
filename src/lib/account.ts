@@ -1,7 +1,6 @@
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { useState } from "react";
-import { Alert } from "react-native";
 
 import { api, ApiError } from "@/lib/api";
 import { env } from "@/lib/env";
@@ -46,34 +45,32 @@ export function useMyData() {
     }
   }
 
-  function confirmDelete() {
-    Alert.prompt(
-      "Delete my account",
-      "This is immediate and cannot be undone. Your profile, your seats in upcoming games, the messages you wrote, and the ratings you gave are all deleted. If you are hosting a game, cancel it first so the others are told.\n\nType DELETE to confirm.",
-      [
-        { text: "Keep my account", style: "cancel" },
-        {
-          text: "Delete my account for good",
-          style: "destructive",
-          onPress: async (typed?: string) => {
-            if (typed?.trim() !== "DELETE") {
-              setError("Type DELETE, in capitals, to delete your account.");
-              return;
-            }
-            setBusy("delete");
-            try {
-              await api("DELETE", "/account");
-              await signOut();
-            } catch (e) {
-              setError(e instanceof ApiError ? e.message : "We could not delete your account just now. Please try again.");
-              setBusy(null);
-            }
-          },
-        },
-      ],
-      "plain-text",
-    );
+  // Opens the confirmation (components/confirm-delete.tsx); the screen renders
+  // it while `asking` is true, with PLAYER_DELETE's words and deleteAccount.
+  const [asking, setAsking] = useState(false);
+  const confirmDelete = () => setAsking(true);
+  const closeDelete = () => setAsking(false);
+
+  async function deleteAccount() {
+    setBusy("delete");
+    try {
+      await api("DELETE", "/account");
+      await signOut();
+    } catch (e) {
+      setBusy(null);
+      throw new Error(e instanceof ApiError ? e.message : "We could not delete your account just now. Please try again.");
+    }
   }
 
-  return { error, setError, busy, exportData, confirmDelete };
+  return { error, setError, busy, exportData, asking, confirmDelete, closeDelete, deleteAccount };
 }
+
+/** What the player's deletion says: the same words the prompt had. */
+export const PLAYER_DELETE = {
+  title: "Delete my account",
+  message:
+    "This is immediate and cannot be undone. Your profile, your seats in upcoming games, the messages you wrote, and the ratings you gave are all deleted. If you are hosting a game, cancel it first so the others are told.",
+  confirmLabel: "Delete my account for good",
+  keepLabel: "Keep my account",
+  mismatch: "Type DELETE, in capitals, to delete your account.",
+};

@@ -440,7 +440,7 @@ link. Others still see only a player's rating, games played and games hosted
 - **New, with no server change:** the member's avatar colour (`tint`) is read
   with their profile, and a game's club comes with its coordinates.
 
-### R4. Discover and you — **Sonnet** — status: in review (`app/redesign-you`)
+### R4. Discover and you — **Sonnet** — status: done ([app #38](https://github.com/pietrodipaola26-jpg/deuce-app/pull/38))
 - **Do:** events, organisations, my games, alerts, Me, a player's page (rating,
   games played and games hosted only, for others).
 - **How events read without a date:** an event has no date of its own, so the
@@ -458,9 +458,14 @@ link. Others still see only a player's rating, games played and games hosted
 - **New, with no server change:** `usePlayer` reads a profile and its stats in
   one place (player page, Me, My games); settings rows can carry an icon and a
   count.
-- **Found, not caused here:** journey 06 fails on main too. On iOS 27.2,
-  "Delete my account for good" in the DELETE prompt does not close it, so the
-  account is not deleted.
+- **Found, not caused here:** on iOS 27.2, iOS's own text prompt (`Alert.prompt`)
+  drops taps on a long button title, so "Delete my account for good" did
+  nothing and journey 06 failed. Fixed in `app/fix-delete-prompt`: deleting a
+  player's or an organiser's account now uses the app's own sheet
+  (`components/confirm-delete.tsx`), same words and labels, and 06 passes.
+  The other prompts (cancel a game, remove a player, moderator reasons) keep
+  `Alert.prompt`: their titles are short, and cancelling a game passes in
+  journey 02.
 
 ### R5. After the game and safety — **Sonnet** — status: not started (`app/redesign-after`)
 - **Do:** the after-game steps, reporting, blocking, the moderator screens and numbers.
